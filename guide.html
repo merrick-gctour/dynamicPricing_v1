@@ -1,0 +1,2593 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
+<meta http-equiv="Pragma" content="no-cache">
+<meta http-equiv="Expires" content="0">
+<title>항공 요금 모니터링 OPS</title>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --dk-bg:#0f1117;--dk-bg2:#1a1d27;--dk-bg3:#22263a;--dk-border:#2e3247;
+  --dk-accent:#4f8ef7;--dk-accent2:#7c6af7;--dk-green:#34c48b;--dk-red:#f76464;
+  --dk-text:#e8eaf0;--dk-text2:#8b90a8;--dk-text3:#555a72;
+  --navy:#1A3A5C;--blue:#1A56A0;--mid-blue:#2E75B6;--light-blue:#DCE9F5;
+  --pale-blue:#EEF4FB;--green:#1E6B3C;--light-green:#E2EFDA;
+  --orange:#C55A11;--light-orange:#FCE4D6;--yellow:#FFF2CC;--yellow-dark:#B46504;
+  --gray:#595959;--light-gray:#F5F6F8;--border:#E4E7EC;--text:#1A1A2E;--text-sub:#475467;
+  --sw-bg:#EBF2FE;--sw-tx:#1A56A0;--sd-bg:#E2EFDA;--sd-tx:#1E6B3C;
+  --sr-bg:#FFF2CC;--sr-tx:#B46504;--sh-bg:#F2F2F2;--sh-tx:#595959;
+}
+html,body{height:100%;overflow:hidden}
+body{font-family:"Noto Sans KR",system-ui,sans-serif;font-size:15px;background:var(--dk-bg);color:var(--dk-text);display:flex;flex-direction:column}
+
+/* 앱 헤더 */
+.app-hdr{background:#13161f;border-bottom:1px solid var(--dk-border);padding:0 24px;display:flex;align-items:center;height:48px;flex-shrink:0;z-index:10}
+.app-logo{font-size:17px;font-weight:700;color:var(--dk-text);margin-right:28px;white-space:nowrap;display:flex;align-items:center;gap:7px}
+.app-logo span{color:var(--dk-accent)}
+.tab-nav{display:flex;align-items:stretch;height:100%;gap:2px}
+.tab-btn{display:flex;align-items:center;gap:6px;padding:0 20px;font-size:15px;font-weight:500;color:var(--dk-text2);background:none;border:none;border-bottom:2px solid transparent;cursor:pointer;transition:all 0.15s;white-space:nowrap;font-family:inherit}
+.tab-btn:hover{color:var(--dk-text)}
+.tab-btn.active{color:var(--dk-accent);border-bottom-color:var(--dk-accent);font-weight:600}
+.tab-badge{font-size:10px;padding:1px 6px;border-radius:10px;background:var(--dk-red);color:#fff;font-weight:700;display:none}
+.tab-badge.show{display:inline}
+.hdr-right{margin-left:auto;font-size:11px;color:var(--dk-text3)}
+
+/* 탭 콘텐츠 */
+.tab-pane{display:none;flex:1;overflow:hidden;flex-direction:column}
+.tab-pane.active{display:flex}
+
+/* ── 탭1: 노선관리 ── */
+#t-routes{background:var(--dk-bg)}
+.sub-gnb{background:#13161f;border-bottom:1px solid var(--dk-border);padding:0 16px;display:flex;align-items:center;height:42px;flex-shrink:0;gap:4px;overflow-x:auto;scrollbar-width:none}
+.sub-gnb::-webkit-scrollbar{display:none}
+.sub-gnb-tab{flex-shrink:0;display:flex;align-items:center;gap:5px;padding:0 14px;height:100%;font-size:13px;font-weight:600;color:var(--dk-text2);background:none;border:none;border-bottom:2px solid transparent;cursor:pointer;transition:all .15s;white-space:nowrap;font-family:inherit}
+.sub-gnb-tab:hover{color:var(--dk-text)}
+.sub-gnb-tab.on{color:var(--dk-accent);border-bottom-color:var(--dk-accent)}
+.sub-gnb-tab .cnt{font-size:10px;padding:1px 5px;border-radius:4px;background:rgba(79,142,247,.15);color:var(--dk-accent);font-weight:700}
+.sub-gnb-tab.on .cnt{background:rgba(79,142,247,.25)}
+.sub-gnb-right{margin-left:auto;display:flex;align-items:center;gap:8px;flex-shrink:0;padding-left:12px}
+.sub-gnb-info{font-size:11px;color:var(--dk-text3);white-space:nowrap}
+.rl-wrap{display:flex;flex:1;overflow:hidden}
+.pl{width:620px;flex-shrink:0;display:flex;flex-direction:column;border-right:1px solid var(--dk-border)}
+.pl-hdr{padding:8px 12px;border-bottom:1px solid var(--dk-border);flex-shrink:0}
+.rtabs{display:flex;gap:4px;overflow-x:auto;margin-bottom:10px;padding-bottom:4px;scrollbar-width:thin;scrollbar-color:var(--dk-border) transparent;min-height:36px;align-items:center}
+.rtabs::-webkit-scrollbar{height:4px}
+.rtabs::-webkit-scrollbar-track{background:transparent}
+.rtabs::-webkit-scrollbar-thumb{background:var(--dk-border);border-radius:4px}
+.rtab{flex-shrink:0;padding:6px 14px;border-radius:7px;font-size:13px;font-weight:600;cursor:pointer;border:1px solid transparent;color:var(--dk-text2);background:transparent;transition:all 0.15s;font-family:inherit;white-space:nowrap}
+.rtab:hover{color:var(--dk-text);background:var(--dk-bg3)}
+.rtab.on{color:#fff;background:var(--dk-accent)}
+.rtab .cnt{display:inline-block;margin-left:3px;padding:0 4px;background:rgba(255,255,255,.2);border-radius:4px;font-size:9px}
+.srch{width:100%;padding:8px 10px 8px 32px;background:var(--dk-bg3);border:1px solid var(--dk-border);border-radius:8px;color:var(--dk-text);font-size:14px;outline:none;transition:border-color .15s;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%238b90a8' stroke-width='2'%3E%3Ccircle cx='11' cy='11' r='8'/%3E%3Cpath d='m21 21-4.35-4.35'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:9px center}
+.srch:focus{border-color:var(--dk-accent)}
+.srch::placeholder{color:var(--dk-text3)}
+.rlist{flex:1;overflow-y:auto;padding:6px 8px;scrollbar-width:thin;scrollbar-color:var(--dk-bg3) transparent}
+.rlist::-webkit-scrollbar{width:4px}
+.rlist::-webkit-scrollbar-thumb{background:var(--dk-bg3);border-radius:4px}
+.rcard{background:var(--dk-bg2);border:1px solid var(--dk-border);border-radius:10px;margin-bottom:3px;cursor:pointer;transition:border-color .15s}
+.od-hdr{display:flex;align-items:center;gap:8px;padding:10px 4px 6px;border-bottom:1px solid var(--dk-border);margin:0 0 6px}
+.od-hdr:first-child{padding-top:4px}
+.od-hdr .od-pair{color:var(--dk-text);font-size:13px;font-weight:500;display:flex;align-items:center;gap:4px}
+.od-hdr .od-pair .ar{color:var(--dk-text3);font-size:11px}
+.od-hdr .od-rgn{font-size:11px;color:var(--dk-text3);font-weight:400}
+.od-hdr .od-cnt{color:var(--dk-accent);font-size:11px;font-weight:600;margin-left:auto}
+.rcard:hover{border-color:#3e4560}
+.rcard.sel{border-color:var(--dk-accent);background:rgba(79,142,247,.04)}
+.rcard.off{opacity:.45}
+.rcrow{display:flex;align-items:center;padding:9px 11px;gap:8px}
+.rmain{font-size:15px;font-weight:700;color:var(--dk-text);display:flex;align-items:center;gap:5px;margin-bottom:2px}
+.rmain .ar{color:var(--dk-accent);font-size:10px}
+.rsub{font-size:13px;color:var(--dk-text2);display:flex;gap:5px}
+.rsub .sep{color:var(--dk-text3)}
+.badges{display:flex;gap:3px;margin-left:auto;flex-shrink:0}
+.bdg{padding:3px 7px;border-radius:5px;font-size:12px;font-weight:600}
+.bp{background:#1e2a3a;color:var(--dk-accent)}
+.br{background:#1e2a20;color:var(--dk-green)}
+.bon{background:#1a2a1e;color:var(--dk-green)}
+.boff{background:#2a1e1e;color:var(--dk-red)}
+.pl-ftr{padding:8px 10px;border-top:1px solid var(--dk-border);flex-shrink:0}
+.btn-refresh-routes{flex-shrink:0;width:30px;height:30px;display:flex;align-items:center;justify-content:center;background:var(--dk-bg3);border:1px solid var(--dk-border);border-radius:7px;color:var(--dk-text2);cursor:pointer;transition:all .15s}
+.btn-refresh-routes:hover{color:var(--dk-accent);border-color:var(--dk-accent);transform:rotate(180deg)}
+
+/* Auto-save indicator */
+.rsv-ind{display:inline-flex;align-items:center;gap:5px;padding:3px 9px;border-radius:11px;font-size:11px;font-weight:600;white-space:nowrap;transition:all .2s;border:1px solid transparent}
+.rsv-ind .rsv-dot{width:7px;height:7px;border-radius:50%;flex-shrink:0}
+.rsv-idle{background:transparent;color:var(--dk-text3)}
+.rsv-idle .rsv-dot{background:var(--dk-text3)}
+.rsv-pending{background:rgba(255,193,7,.12);color:#ffb74d;border-color:rgba(255,193,7,.3)}
+.rsv-pending .rsv-dot{background:#ffb74d;animation:rsvPulse 1s infinite}
+.rsv-saving{background:rgba(79,142,247,.15);color:var(--dk-accent);border-color:rgba(79,142,247,.4)}
+.rsv-saving .rsv-dot{background:var(--dk-accent);animation:rsvPulse .7s infinite}
+.rsv-saved{background:rgba(52,196,139,.15);color:var(--dk-green);border-color:rgba(52,196,139,.3)}
+.rsv-saved .rsv-dot{background:var(--dk-green)}
+.rsv-error{background:rgba(247,100,100,.15);color:var(--dk-red);border-color:rgba(247,100,100,.4)}
+.rsv-error .rsv-dot{background:var(--dk-red)}
+.rsv-invalid{background:rgba(255,193,7,.15);color:#ffa726;border-color:rgba(255,193,7,.4)}
+.rsv-invalid .rsv-dot{background:#ffa726}
+@keyframes rsvPulse{50%{opacity:.4}}
+.btn-add{width:100%;padding:8px;background:transparent;border:1px dashed var(--dk-border);border-radius:8px;color:var(--dk-text3);font-size:14px;font-weight:600;cursor:pointer;transition:all .15s;display:flex;align-items:center;justify-content:center;gap:5px;font-family:inherit}
+.btn-add:hover{color:var(--dk-accent);border-color:var(--dk-accent)}
+.pr{flex:1;display:flex;flex-direction:column;background:var(--dk-bg2);overflow:hidden}
+.pr-empty{display:flex;flex-direction:column;align-items:center;justify-content:center;height:100%;color:var(--dk-text3);gap:10px}
+.pr-empty .ei{font-size:36px}
+.d-hdr{padding:14px 20px 12px;border-bottom:1px solid var(--dk-border);flex-shrink:0;display:flex;align-items:center;justify-content:space-between}
+.d-title{font-size:20px;font-weight:700;display:flex;align-items:center;gap:8px;margin-bottom:3px}
+.d-title .ar{color:var(--dk-accent)}
+.d-sub{font-size:14px;color:var(--dk-text2)}
+.btn-sv{display:flex;align-items:center;gap:5px;padding:8px 18px;background:var(--dk-accent);color:#fff;border:none;border-radius:8px;font-size:14px;font-weight:600;cursor:pointer;transition:all .15s;flex-shrink:0;font-family:inherit}
+.btn-sv:hover{background:#3a7ef5}
+.btn-sv.saving{background:var(--dk-text3);cursor:not-allowed}
+.d-body{flex:1;overflow-y:auto;padding:16px 20px;scrollbar-width:thin;scrollbar-color:var(--dk-bg3) transparent}
+.d-body::-webkit-scrollbar{width:4px}
+.d-body::-webkit-scrollbar-thumb{background:var(--dk-bg3);border-radius:4px}
+.d-ftr{padding:10px 20px;border-top:1px solid var(--dk-border);display:flex;gap:8px;flex-shrink:0}
+.btn-ghost{padding:7px 16px;border:1px solid var(--dk-border);border-radius:7px;background:transparent;color:var(--dk-text2);font-size:14px;cursor:pointer;transition:all .15s;font-family:inherit}
+.btn-ghost:hover{color:var(--dk-red);border-color:var(--dk-red)}
+.btn-ghost.cl:hover{color:var(--dk-accent);border-color:var(--dk-accent)}
+.fg{display:grid;gap:8px;margin-bottom:8px}
+.fg2{grid-template-columns:1fr 1fr}
+.fg3{grid-template-columns:1fr 1fr 1fr}
+.fg4{grid-template-columns:1fr 1fr 1fr 1fr}
+.flbl{font-size:12px;font-weight:600;color:var(--dk-text3);margin-bottom:4px;text-transform:uppercase;letter-spacing:.4px}
+.fi,.fs{width:100%;padding:8px 10px;background:var(--dk-bg3);border:1px solid var(--dk-border);border-radius:7px;color:var(--dk-text);font-size:14px;outline:none;transition:border-color .15s;font-family:inherit}
+.fi:focus,.fs:focus{border-color:var(--dk-accent)}
+.fi::placeholder{color:var(--dk-text3)}
+.fs{appearance:none;cursor:pointer;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='10' viewBox='0 0 24 24' fill='none' stroke='%238b90a8' stroke-width='2'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 8px center}
+.trow{display:flex;align-items:center;gap:10px;padding:8px 10px;background:var(--dk-bg3);border-radius:8px;margin-top:8px}
+.tlbl{font-size:14px;color:var(--dk-text2);flex:1}
+.toggle{position:relative;width:36px;height:20px;flex-shrink:0}
+.toggle input{display:none}
+.ttrack{position:absolute;inset:0;background:var(--dk-bg3);border:1px solid var(--dk-border);border-radius:10px;cursor:pointer;transition:background .2s}
+.toggle input:checked~.ttrack{background:var(--dk-green);border-color:var(--dk-green)}
+.tthumb{position:absolute;top:3px;left:3px;width:12px;height:12px;background:var(--dk-text2);border-radius:50%;transition:transform .2s,background .2s;pointer-events:none}
+.toggle input:checked~.ttrack .tthumb{transform:translateX(16px);background:#fff}
+.divider{height:1px;background:var(--dk-border);margin:14px 0}
+.slbl{font-size:12px;font-weight:700;color:var(--dk-text3);text-transform:uppercase;letter-spacing:.8px;margin-bottom:8px}
+.cg{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.ci{background:var(--dk-bg3);border:1px solid var(--dk-border);border-radius:9px;padding:8px 10px;transition:border-color .15s}
+.ci.on{border-color:rgba(79,142,247,.4);background:rgba(79,142,247,.05)}
+.ci.base{border-color:rgba(124,106,247,.4);background:rgba(124,106,247,.05)}
+.ci-fields{display:flex;flex-direction:column;gap:5px}
+.rank-in{width:70px}
+.ci-top{display:flex;align-items:center;gap:7px;margin-bottom:6px}
+.ccb{width:15px;height:15px;accent-color:var(--dk-accent);cursor:pointer}
+.cnm{font-size:14px;font-weight:600;color:var(--dk-text);flex:1}
+.cnm.bnm{color:var(--dk-accent2);font-weight:700}
+.ccd{font-size:12px;color:var(--dk-text3);font-family:"JetBrains Mono",monospace}
+.ccd.bcd{color:var(--dk-accent2)}
+.card-link{color:var(--dk-accent);font-size:13px;text-decoration:none;margin-left:auto;opacity:.7;transition:opacity .15s;flex-shrink:0}
+.card-link:hover{opacity:1}
+.cdr{display:flex;align-items:center;gap:5px}
+.cdrl{font-size:12px;color:var(--dk-text3);flex-shrink:0}
+.cdri{flex:1;padding:5px 8px;background:var(--dk-bg);border:1px solid var(--dk-border);border-radius:5px;color:var(--dk-text);font-size:13px;text-align:right;outline:none;transition:border-color .15s;font-family:inherit}
+.cdri:focus{border-color:var(--dk-accent)}
+.cdri:disabled{opacity:.3;cursor:not-allowed}
+.cdru{font-size:12px;color:var(--dk-text3)}
+.nform{background:var(--dk-bg2);border:1px solid var(--dk-accent);border-radius:12px;padding:14px;margin-bottom:6px}
+.nftit{font-size:12px;font-weight:700;color:var(--dk-accent);margin-bottom:12px}
+.fac{display:flex;gap:6px;margin-top:10px}
+.btn-ok{flex:1;padding:7px;background:var(--dk-accent);color:#fff;border:none;border-radius:7px;font-size:12px;font-weight:600;cursor:pointer;font-family:inherit}
+.btn-ok:hover{background:#3a7ef5}
+.btn-no{padding:7px 12px;background:var(--dk-bg3);color:var(--dk-text2);border:1px solid var(--dk-border);border-radius:7px;font-size:12px;cursor:pointer;font-family:inherit}
+.btn-no:hover{color:var(--dk-red);border-color:var(--dk-red)}
+.ldg{display:flex;flex-direction:column;align-items:center;justify-content:center;height:200px;color:var(--dk-text3);gap:10px}
+.spin{width:22px;height:22px;border:2px solid var(--dk-border);border-top-color:var(--dk-accent);border-radius:50%;animation:spin .7s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+.emp{text-align:center;padding:50px 20px;color:var(--dk-text3)}
+.emp .ei{font-size:32px;margin-bottom:10px}
+
+/* ── 탭2: Action Queue ── */
+#t-queue{background:var(--light-gray);overflow-y:auto}
+.qwrap{max-width:1800px;margin:0 auto;padding:20px 24px}
+.qtop{display:flex;align-items:center;justify-content:space-between;margin-bottom:16px;gap:8px}
+.qtop h2{font-size:18px;font-weight:700;color:var(--navy)}
+.qflt{display:flex;gap:8px;margin-bottom:12px;flex-wrap:wrap;align-items:center}
+.qsel,.qinp{padding:6px 10px;border:1px solid var(--border);border-radius:7px;font-size:12px;color:var(--text);background:#fff;outline:none;font-family:inherit}
+.qsel:focus,.qinp:focus{border-color:var(--blue)}
+.btn-rf{padding:6px 14px;background:var(--blue);color:#fff;border:none;border-radius:7px;font-size:12px;font-weight:600;cursor:pointer;font-family:inherit}
+.btn-rf:hover{background:var(--navy)}
+.qtbl-wrap{background:#fff;border:1px solid var(--border);border-radius:12px;overflow:auto;max-height:calc(100vh - 360px);position:relative}
+.qtbl{width:100%;border-collapse:collapse;font-size:12px}
+.qtbl th{padding:10px 12px;background:var(--pale-blue);color:var(--navy);font-weight:700;text-align:left;border-bottom:1px solid var(--border);white-space:nowrap;font-size:13px;position:sticky;top:0;z-index:3}
+.qtbl td{padding:9px 12px;border-bottom:1px solid #f0f0f0;vertical-align:middle;color:var(--text);font-size:13px}
+.qtbl tr:last-child td{border-bottom:none}
+.qtbl tr:hover td{background:var(--pale-blue)}
+.qtbl tr.rh td{background:#fef5f5}
+.qtbl tr.rh:hover td{background:#fde8e8}
+.qtbl tr.rm td{background:#fffdf0}
+.qtbl tr.rd td{background:#f9f9f9;color:#999}
+.pbdg{display:inline-block;padding:2px 7px;border-radius:4px;font-size:10px;font-weight:700}
+.ph{background:#fde8e8;color:#C0392B}.pm{background:var(--yellow);color:var(--yellow-dark)}.pl2{background:var(--light-gray);color:var(--gray)}
+.sbdg{display:inline-block;padding:3px 8px;border-radius:5px;font-size:11px;font-weight:600}
+.sw{background:var(--sw-bg);color:var(--sw-tx)}.sd{background:var(--sd-bg);color:var(--sd-tx)}.sr{background:var(--sr-bg);color:var(--sr-tx)}.sh{background:var(--sh-bg);color:var(--sh-tx)}
+/* 항공사 배지 스타일 */
+.carrier-bdg{display:inline-block;padding:2px 7px;border-radius:4px;font-size:11px;font-weight:700;font-family:"JetBrains Mono",monospace;background:#EEF4FB;color:#1A56A0;border:1px solid #DCE9F5;letter-spacing:.5px}
+/* Action Queue 그룹 헤더 */
+.qtbl tr.grp-route td{background:#1A3A5C;color:#fff;font-weight:700;font-size:13px;padding:9px 14px;letter-spacing:.3px;position:sticky;top:36px;z-index:2}
+.qtbl tr.grp-route .grp-cnt{background:rgba(255,255,255,.18);padding:2px 8px;border-radius:10px;font-size:11px;margin-left:8px;font-weight:600}
+.qtbl tr.grp-route .grp-cars{color:#9ec5ee;font-weight:500;margin-left:10px;font-size:12px}
+.qtbl tr.grp-route .grp-progress{margin-left:14px;font-size:12px;color:#9ec5ee;font-weight:500}
+.qtbl tr.grp-route .grp-progress .done-cnt{color:#7ed321;font-weight:700}
+.qtbl tr.grp-route .grp-bar{display:inline-block;width:70px;height:5px;background:rgba(255,255,255,.15);border-radius:3px;vertical-align:middle;margin-left:10px;overflow:hidden}
+.qtbl tr.grp-route .grp-bar-fill{display:block;height:100%;background:linear-gradient(90deg,#7ed321,#5fb91a);transition:width .25s}
+.qtbl tr.grp-route.all-done td{background:#6b7785;color:#cbd5e0}
+.qtbl tr.grp-route.all-done:hover td{background:#6b7785}
+.qtbl tr.grp-route.all-done .grp-cnt{background:rgba(255,255,255,.12)}
+.qtbl tr.grp-route.all-done .grp-cars,.qtbl tr.grp-route.all-done .grp-progress{color:#a4afba}
+.qtbl tr.grp-route:hover td{background:#1A3A5C}
+.qtbl tr.grp-carrier td{background:#F0F6FC;color:var(--blue);font-weight:600;font-size:12px;padding:6px 14px 6px 28px;border-bottom:1px solid #DCE9F5}
+.qtbl tr.grp-carrier .grp-sub-cnt{color:var(--text-sub);font-weight:500;margin-left:6px;font-size:11px}
+.qtbl tr.grp-carrier:hover td{background:#F0F6FC}
+.qsi{padding:3px 6px;border:1px solid var(--border);border-radius:5px;font-size:11px;color:var(--text);background:#fff;cursor:pointer;width:100%;font-family:inherit}
+.qii{padding:3px 6px;border:1px solid var(--border);border-radius:5px;font-size:11px;width:100%;color:var(--text);font-family:inherit}
+
+/* ── Action Queue 시안 2 고도화 ── */
+.q-collapse-toggle{display:flex;align-items:center;gap:6px;padding:5px 10px;background:#fff;border:1px solid var(--border);border-radius:7px;font-size:11px;color:var(--text-sub);cursor:pointer;font-weight:600;font-family:inherit;flex-shrink:0}
+.q-collapse-toggle:hover{border-color:var(--blue);color:var(--blue)}
+.q-collapsible{transition:max-height .25s ease-out,opacity .2s,margin .2s,padding .2s;overflow:hidden}
+.q-collapsible.collapsed{max-height:0!important;opacity:0;margin-top:0!important;margin-bottom:0!important;padding-top:0!important;padding-bottom:0!important;border-color:transparent}
+.q-section-head{display:flex;align-items:center;gap:8px;margin-bottom:6px}
+.q-section-title{font-size:10px;color:var(--text-sub);font-weight:700;text-transform:uppercase;letter-spacing:.3px}
+
+.q-dash{display:grid;grid-template-columns:1.5fr 1fr 1fr 1fr;gap:8px;margin-bottom:10px}
+.q-dash-card{background:#F8FAFC;border:1px solid var(--border);border-radius:8px;padding:7px 11px}
+.q-dash-card .dash-label{font-size:10px;color:var(--text-sub);font-weight:700;text-transform:uppercase;letter-spacing:.3px;margin-bottom:2px}
+.q-dash-card .dash-val{font-size:17px;font-weight:700;color:var(--navy);line-height:1.05}
+.q-dash-card .dash-sub{font-size:10px;color:var(--text-sub);margin-top:2px}
+.q-dash-card.primary{background:linear-gradient(135deg,#1A3A5C,#2c5282);border-color:#1A3A5C;color:#fff}
+.q-dash-card.primary .dash-label,.q-dash-card.primary .dash-sub{color:#9ec5ee}
+.q-dash-card.primary .dash-val{color:#fff}
+.q-dash-card.primary .pbar{margin-top:4px;height:4px;background:rgba(255,255,255,.15);border-radius:2px;overflow:hidden}
+.q-dash-card.primary .pbar-fill{height:100%;background:linear-gradient(90deg,#7ed321,#5fb91a);transition:width .3s}
+.q-dash-card.warn{background:#FFFBEA;border-color:#FFE69C}
+.q-dash-card.warn .dash-val{color:#B46504}
+.q-dash-card.danger{background:#FEF2F2;border-color:#FECACA}
+.q-dash-card.danger .dash-val{color:#C0392B}
+.q-dash-card.success .dash-val{color:#1E6B3C}
+
+.q-tabs{display:flex;gap:2px;margin-bottom:10px;background:#F5F6F8;padding:3px;border-radius:9px;width:fit-content}
+.q-tab{padding:7px 16px;cursor:pointer;font-size:12px;font-weight:600;color:var(--text-sub);border-radius:6px;display:flex;align-items:center;gap:7px;transition:all .15s;background:transparent;border:none;font-family:inherit}
+.q-tab:hover{color:var(--navy)}
+.q-tab.active{background:#fff;color:var(--navy);box-shadow:0 1px 3px rgba(0,0,0,.08)}
+.q-tab .q-badge{background:var(--pale-blue);color:var(--blue);padding:1px 7px;border-radius:10px;font-size:10px;font-weight:700;min-width:20px;text-align:center}
+.q-tab.active .q-badge{background:var(--blue);color:#fff}
+.q-tab.danger .q-badge{background:#FEE2E2;color:#C0392B}
+.q-tab.danger.active .q-badge{background:#C0392B;color:#fff}
+.q-tab.zero .q-badge{background:#E2EFDA;color:#1E6B3C}
+
+.q-chips{background:#F8FAFC;border:1px solid var(--border);border-radius:8px;padding:9px 11px;margin-bottom:10px;max-height:300px}
+.q-chips-head{display:flex;align-items:center;gap:8px;margin-bottom:7px;font-size:10px;color:var(--text-sub);font-weight:700;text-transform:uppercase;letter-spacing:.3px;flex-wrap:wrap}
+.q-chips-head select{padding:2px 6px;border:1px solid var(--border);border-radius:4px;font-size:10px;background:#fff;cursor:pointer;font-family:inherit;color:var(--text)}
+.q-chips-sort{margin-left:auto;display:flex;align-items:center;gap:8px;font-weight:500;text-transform:none;letter-spacing:0}
+.q-chips-list{display:flex;flex-wrap:wrap;gap:4px;max-height:80px;overflow:hidden;transition:max-height .2s}
+.q-chips-list.expanded{max-height:400px;overflow-y:auto}
+.q-chip{position:relative;display:inline-flex;align-items:center;gap:5px;padding:3px 9px;background:#fff;border:1px solid var(--border);border-radius:13px;font-size:11px;cursor:pointer;font-weight:500;color:var(--text);overflow:hidden;transition:all .15s}
+.q-chip:hover{border-color:var(--blue);transform:translateY(-1px);box-shadow:0 2px 5px rgba(0,0,0,.06)}
+.q-chip.active{border-color:var(--blue);background:#E8F1FB;font-weight:700}
+.q-chip::before{content:'';position:absolute;left:0;top:0;bottom:0;width:var(--pct,0%);background:var(--fill-color,#7ed321);opacity:.18;z-index:0;transition:width .25s}
+.q-chip > *{position:relative;z-index:1}
+.q-chip .r-name{font-weight:600;color:var(--navy);font-family:'JetBrains Mono',monospace;font-size:10.5px}
+.q-chip .r-cnt{color:var(--text-sub);font-size:10px;font-weight:500}
+.q-chip.p-0{--fill-color:#C0392B}
+.q-chip.p-low{--fill-color:#E67E22}
+.q-chip.p-mid{--fill-color:#3498db}
+.q-chip.p-hi{--fill-color:#7ed321}
+.q-chip.p-done{background:#E2EFDA;border-color:#B8DAB8}
+.q-chip.p-done .r-name,.q-chip.p-done .r-cnt{color:#1E6B3C}
+.q-chips-more{display:inline-flex;align-items:center;padding:3px 9px;background:#fff;border:1px dashed var(--border);border-radius:13px;font-size:10px;color:var(--text-sub);cursor:pointer;font-weight:600}
+.q-chips-more:hover{border-color:var(--blue);color:var(--blue)}
+
+.q-empty{padding:50px 20px;text-align:center;color:var(--text-sub);font-size:13px}
+.q-empty .es-icon{font-size:48px;margin-bottom:10px}
+.q-empty .es-title{font-size:14px;font-weight:600;color:var(--navy);margin-bottom:6px}
+
+/* ── 탭3: 가이드 (원본 CSS 유지) ── */
+@import url('https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap');
+
+  :root {
+    --navy:       #1A3A5C;
+    --blue:       #1A56A0;
+    --mid-blue:   #2E75B6;
+    --light-blue: #DCE9F5;
+    --pale-blue:  #EEF4FB;
+    --green:      #1E6B3C;
+    --light-green:#E2EFDA;
+    --orange:     #C55A11;
+    --light-orange:#FCE4D6;
+    --yellow:     #FFF2CC;
+    --yellow-dark:#B46504;
+    --gray:       #595959;
+    --light-gray: #F5F6F8;
+    --mid-gray:   #D0D5DD;
+    --border:     #E4E7EC;
+    --text:       #1A1A2E;
+    --text-sub:   #475467;
+    --white:      #FFFFFF;
+    --status-wait-bg:  #EBF2FE;
+    --status-wait-tx:  #1A56A0;
+    --status-done-bg:  #E2EFDA;
+    --status-done-tx:  #1E6B3C;
+    --status-recheck-bg: #FFF2CC;
+    --status-recheck-tx: #B46504;
+    --status-hold-bg:  #F2F2F2;
+    --status-hold-tx:  #595959;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+body {
+font-family: 'Noto Sans KR', sans-serif;
+background: #F0F4F8;
+color: var(--text);
+font-size: 13px;
+line-height: 1.6;
+  }
+
+  /* ── 상단 헤더 ── */
+#t-guide{overflow-y:auto !important}
+#t-guide .doc-header {
+background: var(--navy);
+color: white;
+padding: 28px 40px 24px;
+display: flex;
+justify-content: space-between;
+align-items: flex-end;
+position: sticky;
+top: 0;
+z-index: 100;
+box-shadow: 0 2px 16px rgba(0,0,0,.25);
+  }
+#t-guide .doc-header h1 { font-size: 22px; font-weight: 700; letter-spacing: -.3px; }
+#t-guide .doc-header h1 span { font-weight: 300; color: var(--light-blue); font-size: 16px; margin-left: 10px; }
+#t-guide .doc-header .meta { font-size: 12px; color: var(--light-blue); text-align: right; line-height: 1.8; }
+
+  /* ── 레이아웃 ── */
+#t-guide .container { max-width: 1200px; margin: 0 auto; padding: 28px 32px 60px; }
+
+  /* ── 섹션 카드 ── */
+#t-guide .card {
+background: white;
+border-radius: 10px;
+box-shadow: 0 1px 4px rgba(0,0,0,.08);
+margin-bottom: 20px;
+overflow: hidden;
+  }
+#t-guide .card-header {
+background: var(--navy);
+color: white;
+padding: 11px 20px;
+font-size: 13px;
+font-weight: 700;
+letter-spacing: .2px;
+display: flex;
+align-items: center;
+gap: 8px;
+  }
+#t-guide .card-header.blue { background: var(--mid-blue); }
+#t-guide .card-body { padding: 0; }
+
+  /* ── 워크플로우 ── */
+#t-guide .workflow {
+display: flex;
+align-items: stretch;
+padding: 20px 24px;
+gap: 0;
+  }
+#t-guide .wf-step {
+flex: 1;
+background: var(--pale-blue);
+border: 2px solid var(--mid-blue);
+border-radius: 8px;
+padding: 14px 12px;
+text-align: center;
+position: relative;
+  }
+#t-guide .wf-step.last { background: var(--light-green); border-color: var(--green); }
+#t-guide .wf-step.auto-step { background: var(--light-gray); border-color: var(--mid-gray); }
+#t-guide .wf-num {
+font-size: 22px; font-weight: 700; color: var(--blue); display: block; margin-bottom: 6px;
+  }
+#t-guide .wf-step.last .wf-num { color: var(--green); }
+#t-guide .wf-step.auto-step .wf-num { color: var(--gray); }
+#t-guide .wf-title { font-size: 12px; font-weight: 700; color: var(--navy); line-height: 1.4; }
+#t-guide .wf-step.auto-step .wf-title { color: var(--gray); }
+#t-guide .wf-desc { font-size: 11px; color: var(--gray); margin-top: 5px; line-height: 1.4; }
+#t-guide .wf-arrow {
+display: flex; align-items: center; padding: 0 8px;
+color: var(--mid-gray); font-size: 18px; flex-shrink: 0;
+  }
+
+  /* ── 공통 테이블 ── */
+table { width: 100%; border-collapse: collapse; }
+th {
+background: var(--light-blue);
+color: var(--navy);
+font-size: 12px;
+font-weight: 700;
+padding: 9px 12px;
+text-align: left;
+border-bottom: 2px solid var(--mid-blue);
+white-space: nowrap;
+  }
+td {
+padding: 8px 12px;
+font-size: 12px;
+border-bottom: 1px solid var(--border);
+vertical-align: top;
+line-height: 1.5;
+  }
+tr:last-child td { border-bottom: none; }
+tr:nth-child(even) td { background: var(--light-gray); }
+tr:nth-child(odd) td { background: white; }
+#t-guide .badge-auto {
+display: inline-block;
+background: var(--light-gray);
+color: var(--gray);
+font-size: 10px;
+padding: 1px 7px;
+border-radius: 20px;
+font-weight: 600;
+white-space: nowrap;
+  }
+#t-guide .badge-manual {
+display: inline-block;
+background: var(--light-orange);
+color: var(--orange);
+font-size: 10px;
+padding: 1px 7px;
+border-radius: 20px;
+font-weight: 600;
+white-space: nowrap;
+  }
+#t-guide .badge-key {
+display: inline-block;
+background: var(--yellow);
+color: var(--yellow-dark);
+font-size: 10px;
+padding: 1px 7px;
+border-radius: 20px;
+font-weight: 700;
+white-space: nowrap;
+  }
+
+  /* ── 그룹 행 ── */
+#t-guide .group-row td {
+background: var(--mid-blue) !important;
+color: white;
+font-weight: 700;
+font-size: 11px;
+padding: 6px 12px;
+letter-spacing: .2px;
+  }
+
+  /* ── status 배지 ── */
+#t-guide .status { display: inline-block; padding: 3px 10px; border-radius: 20px; font-weight: 700; font-size: 12px; white-space: nowrap; }
+#t-guide .s-wait     { background: var(--status-wait-bg);    color: var(--status-wait-tx); }
+#t-guide .s-done     { background: var(--status-done-bg);    color: var(--status-done-tx); }
+#t-guide .s-recheck  { background: var(--status-recheck-bg); color: var(--status-recheck-tx); }
+#t-guide .s-hold     { background: var(--status-hold-bg);    color: var(--status-hold-tx); }
+
+  /* ── 2단 그리드 ── */
+#t-guide .two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; margin-bottom: 20px; }
+
+  /* ── 수집 정책 ── */
+#t-guide .policy-grid {
+display: grid;
+grid-template-columns: 0.7fr 1.2fr 1.4fr 1fr 1.2fr 1.3fr;
+gap: 0;
+  }
+#t-guide .policy-cell {
+padding: 12px 14px;
+border-right: 1px solid var(--border);
+border-bottom: 1px solid var(--border);
+  }
+#t-guide .policy-cell:last-child { border-right: none; }
+#t-guide .policy-cell.header {
+background: var(--light-blue);
+font-weight: 700;
+font-size: 12px;
+color: var(--navy);
+border-bottom: 2px solid var(--mid-blue);
+  }
+#t-guide .policy-cell.highlight {
+background: var(--yellow);
+font-weight: 700;
+font-size: 12px;
+color: var(--orange);
+line-height: 1.6;
+  }
+#t-guide .policy-cell .note {
+font-size: 10px;
+color: var(--gray);
+margin-top: 3px;
+  }
+
+  /* ── code 스타일 ── */
+code {
+font-family: 'JetBrains Mono', monospace;
+font-size: 11px;
+background: #F0F4F8;
+border: 1px solid var(--border);
+border-radius: 4px;
+padding: 1px 5px;
+color: var(--blue);
+word-break: break-all;
+  }
+
+  /* ── 주의 배너 ── */
+#t-guide .alert {
+background: var(--light-orange);
+border-left: 4px solid var(--orange);
+padding: 12px 16px;
+font-size: 12px;
+color: var(--orange);
+font-weight: 500;
+border-radius: 0 6px 6px 0;
+margin: 0;
+  }
+#t-guide .alert strong { font-weight: 700; }
+
+  /* ── 섹션 구분 라벨 ── */
+#t-guide .section-label {
+font-size: 11px;
+font-weight: 700;
+color: var(--white);
+background: var(--mid-blue);
+padding: 5px 12px;
+letter-spacing: .3px;
+  }
+
+  /* ── col 너비 유틸 ── */
+#t-guide .col-sm  { width: 130px; }
+#t-guide .col-md  { width: 160px; }
+#t-guide .col-xs  { width: 70px; }
+#t-guide .col-tag { width: 90px; }
+#t-guide .required { color: var(--orange); font-weight: 700; }
+
+/* 공통 토스트 */
+/* ── 로딩 오버레이 ── */
+.loading-overlay{
+  display:none;position:fixed;inset:0;z-index:9998;
+  background:rgba(0,0,0,.65);backdrop-filter:blur(3px);
+  flex-direction:column;align-items:center;justify-content:center;gap:14px;
+}
+.loading-overlay.show{display:flex}
+.loading-overlay .ov-spin{
+  width:40px;height:40px;
+  border:3px solid rgba(255,255,255,.2);
+  border-top-color:#4f8ef7;
+  border-radius:50%;
+  animation:spin .7s linear infinite;
+}
+.loading-overlay .ov-msg{
+  font-size:14px;font-weight:600;color:#fff;letter-spacing:.3px;
+}
+.toast{position:fixed;bottom:24px;left:50%;transform:translateX(-50%) translateY(10px);padding:8px 18px;border-radius:8px;font-size:12px;font-weight:600;opacity:0;transition:all .25s;z-index:9999;pointer-events:none;white-space:nowrap}
+.toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+.toast.success{background:#34c48b;color:#fff}
+.toast.error{background:#f76464;color:#fff}
+.toast.info{background:#4f8ef7;color:#fff}
+</style>
+</head>
+<body>
+
+<div class="app-hdr">
+  <div class="app-logo">✈ <span>OPS</span> 항공 요금 모니터링</div>
+  <nav class="tab-nav">
+    <button class="tab-btn active" onclick="sw('routes')" id="tb-routes"><span>🗂</span> 노선 관리</button>
+    <button class="tab-btn" onclick="sw('queue')"  id="tb-queue"><span>⚡</span> Action Queue <span class="tab-badge" id="qbdg">0</span></button>
+    <button class="tab-btn" onclick="sw('guide')"  id="tb-guide"><span>📖</span> 가이드</button>
+  </nav>
+  <div class="hdr-right" id="hdrTime"></div>
+</div>
+
+<!-- 탭1: 노선관리 -->
+<div class="tab-pane active" id="t-routes">
+  <!-- 서브 GNB -->
+  <div class="sub-gnb">
+    <div id="rtabs" style="display:flex;align-items:center;gap:2px;height:100%"></div>
+    <div class="sub-gnb-right">
+      <span class="sub-gnb-info" id="sheet-row-count">시트 로딩 중...</span>
+      <span id="rsv-ind" class="rsv-ind rsv-idle" title="자동 저장 상태">
+        <span class="rsv-dot"></span><span id="rsv-txt">저장 대기</span>
+      </span>
+      <button class="btn-refresh-routes" onclick="refreshRoutes()" title="노선 목록 새로고침">
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16"/><path d="M8 16H3v5"/></svg>
+      </button>
+    </div>
+  </div>
+  <div class="rl-wrap">
+    <div class="pl">
+      <div class="pl-hdr">
+        <input class="srch" id="srch" placeholder="노선, 편명, 공항 검색..." oninput="fRoutes()">
+      </div>
+      <div class="rlist" id="rlist"><div class="ldg"><div class="spin"></div>데이터 로딩 중...</div></div>
+      <!-- 새 노선 추가 폼 (hidden) -->
+      <!-- 신규/복제 통합 폼 -->
+      <div id="af" style="display:none;border-top:1px solid var(--dk-border);padding:10px;background:var(--dk-bg2);max-height:75vh;overflow-y:auto">
+        <div id="af-title" style="font-size:13px;font-weight:700;color:var(--dk-accent);margin-bottom:10px">✈ 새 노선 추가</div>
+
+        <div class="fg fg2" style="margin-bottom:6px">
+          <div><div class="flbl">출발공항</div><input class="fi" id="nd" placeholder="ICN" maxlength="3" style="text-transform:uppercase"></div>
+          <div><div class="flbl">도착공항</div><input class="fi" id="ns" placeholder="FUK" maxlength="3" style="text-transform:uppercase"></div>
+        </div>
+        <div class="fg fg2" style="margin-bottom:6px">
+          <div><div class="flbl">출발일</div><input class="fi" type="date" id="ndd"></div>
+          <div><div class="flbl">귀국일</div><input class="fi" type="date" id="nrd"></div>
+        </div>
+        <div class="fg fg2" style="margin-bottom:6px">
+          <div><div class="flbl">출발편명</div><input class="fi" id="ndf" placeholder="KE0781" style="text-transform:uppercase"></div>
+          <div><div class="flbl">귀국편명</div><input class="fi" id="nrf" placeholder="KE0796" style="text-transform:uppercase"></div>
+        </div>
+        <div style="display:flex;align-items:center;gap:10px;padding:8px 10px;background:var(--dk-bg3);border-radius:8px;margin-bottom:6px">
+          <span style="font-size:13px;color:var(--dk-text2);flex:1">직항 여부</span>
+          <label class="toggle" style="margin:0">
+            <input type="checkbox" id="n-direct" checked onchange="toggleAddTransit(this.checked)">
+            <div class="ttrack"><div class="tthumb"></div></div>
+          </label>
+        </div>
+        <div id="n-transit-wrap" style="display:none;background:rgba(0,0,0,.2);border:1px solid var(--dk-border);border-radius:8px;padding:10px;margin-bottom:6px">
+          <div style="font-size:11px;font-weight:700;color:var(--dk-text3);text-transform:uppercase;letter-spacing:.5px;margin-bottom:8px">⟳ 경유지 설정</div>
+          <div class="fg fg2" style="margin-bottom:6px">
+            <div><div class="flbl">경유일 (출발)</div><input class="fi" type="date" id="n-d2d"></div>
+            <div><div class="flbl">경유공항 (출발)</div><input class="fi" id="n-d2a" placeholder="CAN" style="text-transform:uppercase"></div>
+          </div>
+          <div class="fg fg2" style="margin-bottom:8px">
+            <div><div class="flbl">경유편명 (출발)</div><input class="fi" id="n-d2f" placeholder="CZ0301" style="text-transform:uppercase"></div>
+            <div></div>
+          </div>
+          <div style="height:1px;background:var(--dk-border);margin:0 0 8px"></div>
+          <div class="fg fg2" style="margin-bottom:6px">
+            <div><div class="flbl">경유일 (귀국)</div><input class="fi" type="date" id="n-r2d"></div>
+            <div><div class="flbl">경유공항 (귀국)</div><input class="fi" id="n-r2a" placeholder="CAN" style="text-transform:uppercase"></div>
+          </div>
+          <div class="fg fg2">
+            <div><div class="flbl">경유편명 (귀국)</div><input class="fi" id="n-r2f" placeholder="CZ0337" style="text-transform:uppercase"></div>
+            <div></div>
+          </div>
+        </div>
+        <div class="fg fg3" style="margin-bottom:8px">
+          <div><div class="flbl">수집주기</div>
+            <select class="fs" id="np">
+              <option>1hour</option><option>3hour</option><option>6hour</option><option>12hour</option><option>1day</option>
+            </select>
+          </div>
+          <div><div class="flbl">Net가격</div><input class="fi" type="number" id="nn" placeholder="370000"></div>
+          <div><div class="flbl">Fare Type</div><select class="fs" id="nft"></select></div>
+        </div>
+
+        <!-- ★ [v6 신규] 카드 프로모션 설정 (복제 시 prefill) -->
+        <div style="height:1px;background:var(--dk-border);margin:10px 0"></div>
+        <div style="font-size:11px;font-weight:700;color:var(--dk-text3);text-transform:uppercase;letter-spacing:.5px;margin-bottom:4px">카드 프로모션 설정</div>
+        <div style="font-size:10px;color:var(--dk-text3);margin-bottom:8px">체크 시 활성화 · DR/목표순위 개별 설정 · 복제 시 원본 값으로 prefill</div>
+        <div id="n-cards-wrap" class="cg"></div>
+
+        <div style="display:flex;gap:6px;margin-top:10px">
+          <button class="btn-ok" style="flex:1;padding:7px;background:var(--dk-accent);color:#fff;border:none;border-radius:7px;font-size:13px;font-weight:600;cursor:pointer" onclick="confAdd()">추가</button>
+          <button style="padding:7px 12px;background:var(--dk-bg3);color:var(--dk-text2);border:1px solid var(--dk-border);border-radius:7px;font-size:13px;cursor:pointer" onclick="hideAdd()">취소</button>
+        </div>
+      </div>
+      <div class="pl-ftr">
+        <button class="btn-add" onclick="showAdd()">
+          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+          새 노선 추가
+        </button>
+      </div>
+    </div>
+    <div class="pr" id="dp">
+      <div class="pr-empty"><div class="ei">✈</div><p style="font-size:13px;line-height:1.7">왼쪽 목록에서 노선을 선택하세요</p></div>
+    </div>
+  </div>
+</div>
+
+<!-- 탭2: Action Queue -->
+<div class="tab-pane" id="t-queue">
+  <div class="qwrap">
+    <div class="qtop">
+      <h2>⚡ Action Queue</h2>
+      <button class="q-collapse-toggle" onclick="toggleQHeader()" style="margin-left:auto;margin-right:8px">
+        <span id="q-collapse-icon">▼</span> <span id="q-collapse-text">상단 영역 접기</span>
+      </button>
+      <button class="btn-rf" onclick="loadQ()">🔄 새로고침</button>
+      <button class="btn-rf" onclick="disableSelectedRoutes()" style="background:#C0392B" title="체크된 항목의 monitoring_list use_yn을 n으로 변경">
+        🚫 수집 중지 (선택)
+      </button>
+    </div>
+
+    <!-- 통합 접기 영역 -->
+    <div id="q-header-area" class="q-collapsible" style="max-height:600px">
+
+      <!-- ① 진행률 대시보드 -->
+      <div class="q-section-head">
+        <span class="q-section-title">📊 진행률 대시보드</span>
+        <button class="q-collapse-toggle" onclick="toggleQDash()" style="padding:2px 7px;font-size:10px">
+          <span id="q-dash-icon">▼</span>
+        </button>
+      </div>
+      <div id="q-dash" class="q-dash q-collapsible">
+        <div class="q-dash-card primary">
+          <div class="dash-label">📊 전체 진행률</div>
+          <div class="dash-val"><span id="d-pct">0</span><span style="font-size:14px;font-weight:500;color:#9ec5ee">%</span></div>
+          <div class="dash-sub"><span id="d-done">0</span> / <span id="d-total">0</span>건 처리 · <span id="d-route-done">0</span>/<span id="d-route-tot">0</span> 노선 완료</div>
+          <div class="pbar"><div class="pbar-fill" id="d-pbar" style="width:0%"></div></div>
+        </div>
+        <div class="q-dash-card danger">
+          <div class="dash-label">🚨 재확인 필요</div>
+          <div class="dash-val" id="d-recheck">0</div>
+          <div class="dash-sub">긴급 액션 대상</div>
+        </div>
+        <div class="q-dash-card warn">
+          <div class="dash-label">⏳ 미처리 대기</div>
+          <div class="dash-val" id="d-wait">0</div>
+          <div class="dash-sub"><span id="d-wait-routes">0</span>개 노선 진행 중</div>
+        </div>
+        <div class="q-dash-card success">
+          <div class="dash-label">✓ 처리완료/보류</div>
+          <div class="dash-val" id="d-complete">0</div>
+          <div class="dash-sub"><span id="d-complete-routes">0</span>개 노선 완료</div>
+        </div>
+      </div>
+
+      <!-- ② 섹션 탭 -->
+      <!-- ★ 기본 활성 탭 변경: 아래 'active' 클래스 위치를 옮기면 됨 (data-tab 값: all|wait|recheck|done) -->
+      <div class="q-tabs" id="q-tabs">
+        <button class="q-tab" data-tab="all" onclick="switchQTab('all')">📋 전체 <span class="q-badge" id="qt-all">0</span></button>
+        <button class="q-tab" data-tab="wait" onclick="switchQTab('wait')">⚡ 미처리 <span class="q-badge" id="qt-wait">0</span></button>
+        <button class="q-tab danger active" data-tab="recheck" onclick="switchQTab('recheck')">🚨 재확인 필요 <span class="q-badge" id="qt-recheck">0</span></button>
+        <button class="q-tab" data-tab="done" onclick="switchQTab('done')">✓ 처리완료/보류 <span class="q-badge" id="qt-done">0</span></button>
+      </div>
+
+      <!-- ③ 노선 칩 (기본 접힘) -->
+      <div class="q-section-head">
+        <span class="q-section-title">📍 노선 인덱스</span>
+        <button class="q-collapse-toggle" onclick="toggleQChips()" style="padding:2px 7px;font-size:10px">
+          <span id="q-chips-icon">▶</span>
+        </button>
+      </div>
+      <div id="q-chips-wrap" class="q-chips q-collapsible collapsed">
+        <div class="q-chips-head">
+          <span id="q-chips-title">미처리 노선 (0개)</span>
+          <span class="q-chips-sort">
+            <button class="q-chips-more" onclick="toggleQChipsExpand()" id="q-chips-expand-btn">펼치기 ▾</button>
+          </span>
+        </div>
+        <div class="q-chips-list" id="q-chips-list"></div>
+      </div>
+
+    </div>
+    <!-- 통합 접기 영역 끝 -->
+
+    <div class="qtbl-wrap">
+      <table class="qtbl">
+        <thead><tr>
+          <th style="width:36px"><input type="checkbox" id="chk-all" onclick="toggleAllChk(this)" title="전체선택" style="width:15px;height:15px;accent-color:#C0392B;cursor:pointer"></th>
+          <th>수집시각</th><th style="width:50px;text-align:center">우선</th><th>노선</th><th>일정</th><th>항공사</th><th>출발편</th><th>FareType</th><th>카드</th>
+          <th>자사순위</th><th>목표순위</th><th>자사요금</th><th>차액(net)</th>
+          <th>현재DR</th><th>목표DR</th><th>추가DR</th><th>1위경쟁사</th>
+          <th>처리상태</th><th>처리메모</th><th>조정순위</th><th>담당자</th>
+        </tr></thead>
+        <tbody id="qtbody"><tr><td colspan="21" style="text-align:center;padding:40px;color:#999">로딩 중...</td></tr></tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<!-- 탭3: 가이드 -->
+<div class="tab-pane" id="t-guide">
+  <style>
+
+  @import url('https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap');
+
+  :root {
+    --navy:       #1A3A5C;
+    --blue:       #1A56A0;
+    --mid-blue:   #2E75B6;
+    --light-blue: #DCE9F5;
+    --pale-blue:  #EEF4FB;
+    --green:      #1E6B3C;
+    --light-green:#E2EFDA;
+    --orange:     #C55A11;
+    --light-orange:#FCE4D6;
+    --yellow:     #FFF2CC;
+    --yellow-dark:#B46504;
+    --gray:       #595959;
+    --light-gray: #F5F6F8;
+    --mid-gray:   #D0D5DD;
+    --border:     #E4E7EC;
+    --text:       #1A1A2E;
+    --text-sub:   #475467;
+    --white:      #FFFFFF;
+    --status-wait-bg:  #EBF2FE;
+    --status-wait-tx:  #1A56A0;
+    --status-done-bg:  #E2EFDA;
+    --status-done-tx:  #1E6B3C;
+    --status-recheck-bg: #FFF2CC;
+    --status-recheck-tx: #B46504;
+    --status-hold-bg:  #F2F2F2;
+    --status-hold-tx:  #595959;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: 'Noto Sans KR', sans-serif;
+    background: #F0F4F8;
+    color: var(--text);
+    font-size: 13px;
+    line-height: 1.6;
+  }
+
+  .doc-header {
+    background: var(--navy);
+    color: white;
+    padding: 28px 40px 24px;
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-end;
+    position: sticky;
+    top: 0;
+    z-index: 100;
+    box-shadow: 0 2px 16px rgba(0,0,0,.25);
+  }
+  .doc-header h1 { font-size: 22px; font-weight: 700; letter-spacing: -.3px; }
+  .doc-header h1 span { font-weight: 300; color: var(--light-blue); font-size: 16px; margin-left: 10px; }
+  .doc-header .meta { font-size: 12px; color: var(--light-blue); text-align: right; line-height: 1.8; }
+
+  .container { max-width: 1200px; margin: 0 auto; padding: 28px 32px 60px; }
+
+  .card { background: white; border-radius: 10px; box-shadow: 0 1px 4px rgba(0,0,0,.08); margin-bottom: 20px; overflow: hidden; }
+  .card-header { background: var(--navy); color: white; padding: 11px 20px; font-size: 13px; font-weight: 700; letter-spacing: .2px; display: flex; align-items: center; gap: 8px; }
+  .card-header.blue { background: var(--mid-blue); }
+  .card-body { padding: 0; }
+
+  .workflow { display: flex; align-items: stretch; padding: 20px 24px; gap: 0; }
+  .wf-step { flex: 1; background: var(--pale-blue); border: 2px solid var(--mid-blue); border-radius: 8px; padding: 14px 12px; text-align: center; position: relative; }
+  .wf-step.last { background: var(--light-green); border-color: var(--green); }
+  .wf-step.auto-step { background: var(--light-gray); border-color: var(--mid-gray); }
+  .wf-num { font-size: 22px; font-weight: 700; color: var(--blue); display: block; margin-bottom: 6px; }
+  .wf-step.last .wf-num { color: var(--green); }
+  .wf-step.auto-step .wf-num { color: var(--gray); }
+  .wf-title { font-size: 12px; font-weight: 700; color: var(--navy); line-height: 1.4; }
+  .wf-step.auto-step .wf-title { color: var(--gray); }
+  .wf-desc { font-size: 11px; color: var(--gray); margin-top: 5px; line-height: 1.4; }
+  .wf-arrow { display: flex; align-items: center; padding: 0 8px; color: var(--mid-gray); font-size: 18px; flex-shrink: 0; }
+
+  table { width: 100%; border-collapse: collapse; }
+  th { background: var(--light-blue); color: var(--navy); font-size: 12px; font-weight: 700; padding: 9px 12px; text-align: left; border-bottom: 2px solid var(--mid-blue); white-space: nowrap; }
+  td { padding: 8px 12px; font-size: 12px; border-bottom: 1px solid var(--border); vertical-align: top; line-height: 1.5; }
+  tr:last-child td { border-bottom: none; }
+  tr:nth-child(even) td { background: var(--light-gray); }
+  tr:nth-child(odd) td { background: white; }
+
+  .badge-auto { display: inline-block; background: var(--light-gray); color: var(--gray); font-size: 10px; padding: 1px 7px; border-radius: 20px; font-weight: 600; white-space: nowrap; }
+  .badge-manual { display: inline-block; background: var(--light-orange); color: var(--orange); font-size: 10px; padding: 1px 7px; border-radius: 20px; font-weight: 600; white-space: nowrap; }
+  .badge-key { display: inline-block; background: var(--yellow); color: var(--yellow-dark); font-size: 10px; padding: 1px 7px; border-radius: 20px; font-weight: 700; white-space: nowrap; }
+
+  .group-row td { background: var(--mid-blue) !important; color: white; font-weight: 700; font-size: 11px; padding: 6px 12px; letter-spacing: .2px; }
+
+  .status { display: inline-block; padding: 3px 10px; border-radius: 20px; font-weight: 700; font-size: 12px; white-space: nowrap; }
+  .s-wait     { background: var(--status-wait-bg);    color: var(--status-wait-tx); }
+  .s-done     { background: var(--status-done-bg);    color: var(--status-done-tx); }
+  .s-recheck  { background: var(--status-recheck-bg); color: var(--status-recheck-tx); }
+  .s-hold     { background: var(--status-hold-bg);    color: var(--status-hold-tx); }
+
+  .two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; margin-bottom: 20px; }
+
+  .policy-grid { display: grid; grid-template-columns: 0.7fr 1.2fr 1.4fr 1fr 1.2fr 1.3fr; gap: 0; }
+  .policy-cell { padding: 12px 14px; border-right: 1px solid var(--border); border-bottom: 1px solid var(--border); }
+  .policy-cell:last-child { border-right: none; }
+  .policy-cell.header { background: var(--light-blue); font-weight: 700; font-size: 12px; color: var(--navy); border-bottom: 2px solid var(--mid-blue); }
+  .policy-cell.highlight { background: var(--yellow); font-weight: 700; font-size: 12px; color: var(--orange); line-height: 1.6; }
+  .policy-cell .note { font-size: 10px; color: var(--gray); margin-top: 3px; }
+
+  code { font-family: 'JetBrains Mono', monospace; font-size: 11px; background: #F0F4F8; border: 1px solid var(--border); border-radius: 4px; padding: 1px 5px; color: var(--blue); word-break: break-all; }
+
+  .alert { background: var(--light-orange); border-left: 4px solid var(--orange); padding: 12px 16px; font-size: 12px; color: var(--orange); font-weight: 500; border-radius: 0 6px 6px 0; margin: 0; }
+  .alert strong { font-weight: 700; }
+
+  .section-label { font-size: 11px; font-weight: 700; color: var(--white); background: var(--mid-blue); padding: 5px 12px; letter-spacing: .3px; }
+
+  .col-sm  { width: 130px; }
+  .col-md  { width: 160px; }
+  .col-xs  { width: 70px; }
+  .col-tag { width: 90px; }
+
+  .required { color: var(--orange); font-weight: 700; }
+
+  .doc-header { position: relative !important; }
+  </style>
+  <div class="doc-header">
+  <h1>항공 요금 모니터링 <span>OPS 운영 가이드</span></h1>
+  <div class="meta">GCT 항공 Product Team<br>기준일 2026. 04. 28</div>
+</div>
+
+<div class="container">
+
+  <div class="card">
+    <div class="card-header blue">📡 수집 정책 요약</div>
+    <div class="card-body">
+      <div class="policy-grid">
+        <div class="policy-cell header">수집 채널</div>
+        <div class="policy-cell header">수집 대상</div>
+        <div class="policy-cell header">리스트 갱신 ★</div>
+        <div class="policy-cell header">요금 수집 운영 시간</div>
+        <div class="policy-cell header">수집 주기 (priority)</div>
+        <div class="policy-cell header">데이터 갱신</div>
+
+        <div class="policy-cell">네이버 항공</div>
+        <div class="policy-cell">
+          <code>monitoring_list</code> 중 <code>use_yn = y</code><br>
+          <span class="note">출발일이 오늘 이후인 여정만 수집</span>
+        </div>
+        <div class="policy-cell highlight">
+          매일 09:00 · 13:00 · 15:00 · 17:00<br>
+          수집 시스템이 <code style="background:rgba(255,255,255,.3);color:#6b3a00">monitoring_list</code>를 새로 읽음
+          <div class="note" style="color:#8a4800">노선 변경은 웹앱 노선 관리 탭에서 저장 후<br>시트 메뉴 "운영 이관" 실행 시 반영</div>
+        </div>
+        <div class="policy-cell">
+          매일 07:00 ~ 22:00<br>
+          <span class="note">야간 수집 없음 (한시적 운영)</span>
+        </div>
+        <div class="policy-cell">
+          1h · 3h · 6h · 12h · 1day<br>
+          <span class="note">노선별 priority 컬럼 기준</span>
+        </div>
+        <div class="policy-cell">
+          매시 37분에 신규 데이터 취합<br>
+          매시 41분에 Sheet 데이터 갱신<br>
+          <span class="note">매일 07:00 ~ 22:00 사이 기준</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-header blue">🗂 노선 관리 방법 (웹앱 노선 관리 탭)</div>
+    <div class="card-body">
+      <div class="section-label">▸ 노선 수정 / 카드 설정 절차</div>
+      <div class="workflow" style="flex-wrap:wrap;gap:12px;padding:4px 0">
+        <div class="wf-step">
+          <span class="wf-num" style="background:var(--white)">①</span>
+          <div class="wf-title">웹앱 접속<br>노선 관리 탭</div>
+          <div class="wf-desc">배포 URL → 노선 관리</div>
+        </div>
+        <div class="wf-arrow">▶</div>
+        <div class="wf-step">
+          <span class="wf-num" style="background:var(--white)">②</span>
+          <div class="wf-title">노선 선택 후<br>설정 변경</div>
+          <div class="wf-desc">카드별 ON/OFF<br>DR · 목표순위 입력</div>
+        </div>
+        <div class="wf-arrow">▶</div>
+        <div class="wf-step">
+          <span class="wf-num" style="background:var(--white)">③</span>
+          <div class="wf-title">자동 저장<br>(800ms debounce)</div>
+          <div class="wf-desc">상단 ✓ 저장됨<br>indicator 확인</div>
+        </div>
+        <div class="wf-arrow">▶</div>
+        <div class="wf-step auto-step">
+          <span class="wf-num">④</span>
+          <div class="wf-title">수집 시스템<br>자동 반영</div>
+          <div class="wf-desc">09·13·15·17시<br>갱신 시 적용</div>
+        </div>
+      </div>
+      <div style="margin-top:16px">
+        <div class="section-label">▸ 주요 설정 항목</div>
+        <table>
+          <colgroup><col class="col-md"><col></colgroup>
+          <thead><tr><th>항목</th><th>설명</th></tr></thead>
+          <tbody>
+            <tr><td><strong>수집 활성화 토글</strong></td><td><code>_BASE_</code>(성인/모든결제) 카드 ON/OFF의 단축. 노선 전체 비활성화는 <strong>🚫 비활성화</strong> 버튼 사용</td></tr>
+            <tr><td><strong>카드 체크박스</strong></td><td>OFF → <code>use_yn=n</code> (행/Code 보존). ON → <code>use_yn=y</code> 복원 (Code 재사용). 데이터 손실 없음</td></tr>
+            <tr><td><strong>🚫 비활성화 / ✓ 활성화</strong></td><td>노선 모든 카드 일괄 <code>use_yn</code> 토글. Soft Delete 방식으로 행/Code 모두 보존</td></tr>
+            <tr><td><strong>✕ 영구 삭제</strong></td><td>예외적 사용. 시트 행을 영구 제거하므로 Code 손실 + BQ 이력 매칭 끊김. 강한 확인 다이얼로그 2단계</td></tr>
+            <tr><td><strong>성인 / 모든결제</strong></td><td>카드 조건 없는 기본가 수집 여부. 기본 ON 상태</td></tr>
+            <tr><td><strong>DR (%)</strong></td><td>카드별 현재 적용 할인율. 각 카드 항목에 개별 입력</td></tr>
+            <tr><td><strong>목표순위</strong></td><td>카드별 목표 노출 순위. 노선 리스트에는 활성 카드의 평균 순위 표시</td></tr>
+            <tr><td><strong>🔗 링크 아이콘</strong></td><td>해당 카드 조건의 네이버 항공 수집 URL로 직접 이동</td></tr>
+            <tr><td><strong>수집주기</strong></td><td>노선 단위 설정. <code>1hour</code> <code>3hour</code> <code>6hour</code> <code>12hour</code> <code>1day</code></td></tr>
+            <tr><td><strong>새 노선 추가</strong></td><td>왼쪽 하단 버튼 클릭 → 출발/도착/날짜/편명/Net 입력 → 추가</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-header">⚙️ 액션 처리 절차 (워크플로우)</div>
+    <div class="card-body">
+      <div class="workflow">
+        <div class="wf-step">
+          <span class="wf-num">①</span>
+          <div class="wf-title">Looker Studio<br>2페이지 확인</div>
+          <div class="wf-desc">목표 미달 건<br>리스트 열람</div>
+        </div>
+        <div class="wf-arrow">▶</div>
+        <div class="wf-step">
+          <span class="wf-num">②</span>
+          <div class="wf-title">웹앱<br>Action Queue 탭</div>
+          <div class="wf-desc">차액·DR·순위<br>상세 내역 확인</div>
+        </div>
+        <div class="wf-arrow">▶</div>
+        <div class="wf-step">
+          <span class="wf-num">③</span>
+          <div class="wf-title">내부 시스템<br>요금 조정 실행</div>
+          <div class="wf-desc">DR 변경<br>(또는 보류 결정)</div>
+        </div>
+        <div class="wf-arrow">▶</div>
+        <div class="wf-step last">
+          <span class="wf-num">④</span>
+          <div class="wf-title">처리상태 기입<br>+ 메모 작성</div>
+          <div class="wf-desc">처리완료 / 보류<br>메모 · 담당자</div>
+        </div>
+        <div class="wf-arrow">▶</div>
+        <div class="wf-step auto-step">
+          <span class="wf-num">⑤</span>
+          <div class="wf-title">재수집 후<br>자동 분기</div>
+          <div class="wf-desc">순위 달성 → history<br>미달 → 재확인필요</div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="alert">
+    ⚠ &nbsp;<strong>처리완료·보류 건은 재수집 후 자동으로 history로 이동됩니다.</strong>
+    처리완료 후 재수집에서 순위 미달 확인 시 → <strong>재확인필요</strong>로 자동 전환.
+    &nbsp;|&nbsp; 모든 액션 처리는 반드시 <strong>웹앱 Action Queue 탭에서 기록</strong>하세요 (시트에 실시간 동기화됩니다).
+    <br><br>
+    ⚠ &nbsp;처리완료 변경 시 <strong>처리메모에 DR 미입력 시 목표DR로 자동 수정</strong>됩니다.
+    목표DR 외 다른 수치로 변경 시 꼭 처리메모에 DR을 기입하세요. <strong>조정목표순위 입력 시 monitoring_list의 목표순위가 해당 값으로 변경</strong>됩니다.
+  </div>
+  <br>
+  <div class="two-col">
+
+    <div class="card">
+      <div class="card-header blue">📝 monitoring_list 컬럼 설명 (웹앱 노선 관리 탭에서 자동 생성)</div>
+      <div class="card-body">
+        <div class="section-label">▸ 기본 설정</div>
+        <table>
+          <colgroup><col class="col-md"><col class="col-tag"><col></colgroup>
+          <thead>
+            <tr><th>컬럼명</th><th>필수</th><th>설명 / 예시</th></tr>
+          </thead>
+          <tbody>
+            <tr><td><code>Code</code></td><td><span class="badge-auto">자동생성</span></td><td>BigQuery 매핑 unique key — 채널·공항·날짜·pax·카드·편명 조합</td></tr>
+            <tr><td><code>channel</code></td><td><span class="badge-key">필수</span></td><td>수집 채널 · 예) <code>Naver</code></td></tr>
+            <tr><td><code>use_yn</code></td><td><span class="badge-key">필수</span></td><td><code>y</code> 만 수집 대상. 웹앱 노선 관리 탭의 <strong>수집 활성화 토글</strong>로 설정</td></tr>
+            <tr><td><code>isBlock</code></td><td>선택</td><td>타 사업부 표시 여부. 기본값 <code>FALSE</code></td></tr>
+            <tr><td><code>priority</code></td><td><span class="badge-key">필수</span></td><td>수집 주기 · <code>1hour</code> <code>3hour</code> <code>6hour</code> <code>12hour</code> <code>1day</code></td></tr>
+          </tbody>
+        </table>
+
+        <div class="section-label">▸ 여정 정보</div>
+        <table>
+          <colgroup><col class="col-md"><col class="col-tag"><col></colgroup>
+          <tbody>
+            <tr><td><code>departure</code></td><td><span class="badge-key">필수</span></td><td>출발 공항 코드 · 예) <code>ICN</code> <code>GMP</code></td></tr>
+            <tr><td><code>destination</code></td><td><span class="badge-key">필수</span></td><td>도착 공항 코드 · 예) <code>FUK</code> <code>NRT</code> <code>KIX</code></td></tr>
+            <tr><td><code>depart_date</code></td><td><span class="badge-key">필수</span></td><td>출발일 <code>YYYYMMDD</code> · 예) <code>20260717</code></td></tr>
+            <tr><td><code>return_date</code></td><td><span class="badge-key">필수</span></td><td>귀국일 <code>YYYYMMDD</code> · 예) <code>20260720</code></td></tr>
+            <tr><td><code>type</code></td><td></td><td>여정 타입 · <code>RT</code> (왕복)</td></tr>
+            <tr><td><code>isDirect</code></td><td></td><td>직항 여부 · <code>TRUE</code> / <code>FALSE</code>. 경유 시 seg2 컬럼 필요</td></tr>
+            <tr><td><code>fareType</code></td><td></td><td>요금 타입 · <code>Y</code>(일반석) <code>P</code>(프리미엄) <code>C</code>(비즈) <code>F</code>(일등)</td></tr>
+          </tbody>
+        </table>
+
+        <div class="section-label">▸ 항공사 · 편명</div>
+        <table>
+          <colgroup><col class="col-md"><col class="col-tag"><col></colgroup>
+          <tbody>
+            <tr><td><code>dep_seg1_carrier</code></td><td><span class="badge-key">필수</span></td><td>출발 항공사 코드 · 예) <code>KE</code> <code>7C</code> <code>LJ</code></td></tr>
+            <tr><td><code>dep_seg1_flight</code></td><td><span class="badge-key">필수</span></td><td>출발 편명 · 예) <code>KE0721</code></td></tr>
+            <tr><td><code>dep_seg2_*</code></td><td>경유시</td><td>경유지 출발일·공항·항공사·편명 (isDirect=FALSE 시)</td></tr>
+            <tr><td><code>ret_seg1_carrier</code></td><td><span class="badge-key">필수</span></td><td>귀국 항공사 코드</td></tr>
+            <tr><td><code>ret_seg1_flight</code></td><td><span class="badge-key">필수</span></td><td>귀국 편명 · 예) <code>KE0726</code></td></tr>
+            <tr><td><code>ret_seg2_*</code></td><td>경유시</td><td>귀국 경유지 출발일·공항·항공사·편명</td></tr>
+          </tbody>
+        </table>
+
+        <div class="section-label">▸ 요금 · 타겟 설정</div>
+        <table>
+          <colgroup><col class="col-md"><col class="col-tag"><col></colgroup>
+          <tbody>
+            <tr><td><code>net</code></td><td><span class="badge-key">필수</span></td><td>Net Price (유류세 제외 순수 항공료) · 예) <code>335000</code></td></tr>
+            <tr><td><code>dr</code></td><td>선택</td><td>현재 적용 중인 할인율(%) · 예) <code>6.5</code></td></tr>
+            <tr><td><code>targetRank</code></td><td><span class="badge-key">필수</span></td><td>목표 노출 순위 · 예) <code>1</code> <code>5</code></td></tr>
+            <tr><td><code>paxCode</code></td><td><span class="badge-key">필수</span></td><td>탑승객 코드 · <code>A01</code>(성인/모든결제수단) 등 — Dict_paxCode 시트 참조</td></tr>
+            <tr><td><code>creditcardCode</code></td><td>선택</td><td>카드 프로모션 코드 · <code>B01</code>(KB국민) <code>B05</code>(삼성) <code>B09</code>(현대) <code>B12</code>(우리) <code>B72</code>(NH농협) 등 — Dict_creditcardCode 시트 참조. 미입력 시 카드 조건 없음</td></tr>
+            <tr><td><code>target</code></td><td><span class="badge-auto">자동생성</span></td><td>네이버 항공 수집 대상 URL — 저장 &amp; 동기화 시 자동 구성. 웹앱 카드 항목의 🔗 아이콘으로 바로 확인 가능</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <div style="display:flex; flex-direction:column; gap:20px;">
+      <div class="card">
+        <div class="card-header blue">📋 action_queue 컬럼 설명</div>
+        <div class="card-body">
+          <div class="section-label">▸ 자동 수집 항목 (시스템 기입)</div>
+          <table>
+            <colgroup><col class="col-md"><col class="col-tag"><col></colgroup>
+            <thead>
+              <tr><th>컬럼명</th><th>입력</th><th>설명</th></tr>
+            </thead>
+            <tbody>
+              <tr><td><code>수집일 / 수집시각</code></td><td><span class="badge-auto">자동</span></td><td>요금 수집 날짜 및 시각</td></tr>
+              <tr><td><code>노선</code></td><td><span class="badge-auto">자동</span></td><td>예) ICN-KIX</td></tr>
+              <tr><td><code>일정</code></td><td><span class="badge-auto">자동</span></td><td>출발일 ~ 귀국일</td></tr>
+              <tr><td><code>출발편명 / 귀국편명</code></td><td><span class="badge-auto">자동</span></td><td>예) KE KE0721 / KE KE0726</td></tr>
+              <tr><td><code>카드프로모션</code></td><td><span class="badge-auto">자동</span></td><td>예) KB국민카드, 성인/모든결제수단</td></tr>
+              <tr><td><code>자사순위 / 목표순위</code></td><td><span class="badge-auto">자동</span></td><td>수집 시점 자사 순위 / monitoring_list의 targetRank</td></tr>
+              <tr><td><code>자사요금 / 목표순위요금</code></td><td><span class="badge-auto">자동</span></td><td>자사 최종 요금 / 목표 순위 OTA 요금</td></tr>
+              <tr><td><code>차액(net)</code></td><td><span class="badge-auto">자동</span></td><td>목표 순위 대비 Net Price 차액 (원)</td></tr>
+              <tr><td><code>현재DR / 목표DR</code></td><td><span class="badge-auto">자동</span></td><td>현재 할인율 / 목표 순위 진입에 필요한 할인율(%)</td></tr>
+              <tr><td><code>추가필요DR</code></td><td><span class="badge-auto">자동</span></td><td>목표DR - 현재DR. 추가로 필요한 할인율</td></tr>
+              <tr><td><code>우선순위 / 차액구간</code></td><td><span class="badge-auto">자동</span></td><td>priority 값 / 차액 구간 레이블 (5천원 이내 등)</td></tr>
+              <tr><td><code>1위경쟁사 / 목표순위경쟁사</code></td><td><span class="badge-auto">자동</span></td><td>1위·목표순위 점유 OTA명</td></tr>
+              <tr><td><code>모니터링코드</code></td><td><span class="badge-auto">자동</span></td><td>BigQuery 매핑용 Code</td></tr>
+            </tbody>
+          </table>
+
+          <div class="section-label">▸ 수동 입력 항목 (OPS 기입)</div>
+          <table>
+            <colgroup><col class="col-md"><col class="col-tag"><col></colgroup>
+            <tbody>
+              <tr style="background:var(--yellow)">
+                <td><code>처리상태</code> <span class="required">★</span></td>
+                <td><span class="badge-manual">수동</span></td>
+                <td>아래 4종 중 선택 입력</td>
+              </tr>
+              <tr><td><code>처리메모</code></td><td><span class="badge-manual">수동</span></td><td>목표 DR이 아닌 다른 DR 설정 시 입력</td></tr>
+              <tr><td><code>조정목표순위</code></td><td><span class="badge-manual">수동</span></td><td>순위 조정 시 입력</td></tr>
+              <tr><td><code>처리담당자 / 처리일시</code></td><td><span class="badge-manual">수동</span></td><td>처리자 이름 / 완료 처리 일시</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-header blue"> Dict_excl.OTA 컬럼 설명</div>
+        <div class="card-body">
+          <table>
+            <colgroup><col class="col-md"><col class="col-tag"><col></colgroup>
+            <thead>
+              <tr><th>컬럼명</th><th>입력</th><th>설명</th></tr>
+            </thead>
+            <tbody>
+              <tr><td><code>excl.otaName</code></td><td><span class="badge-manual">수동</span></td><td>목표 순위에서 제거할 OTA</td></tr>
+              <tr><td><code>data_check</code></td><td><span class="badge-manual">수동</span></td><td>데이터의 실제 OTA 명과 비교 여부</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-header">🏷️ 처리상태 (action_status) 정의</div>
+        <div class="card-body">
+          <table>
+            <thead>
+              <tr><th>상태값</th><th>입력</th><th>의미</th><th>history 이동 조건</th></tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><span class="status s-wait">대기</span></td>
+                <td><span class="badge-auto">자동</span></td>
+                <td>최초 리스트업. OPS 처리 전 기본값</td>
+                <td>—</td>
+              </tr>
+              <tr>
+                <td><span class="status s-done">처리완료</span></td>
+                <td><span class="badge-manual">수동</span></td>
+                <td>할인율(DR) 변경 완료</td>
+                <td>재수집 후 <strong>순위 달성 시</strong> history 이동</td>
+              </tr>
+              <tr>
+                <td><span class="status s-recheck">재확인필요</span></td>
+                <td><span class="badge-auto">자동</span></td>
+                <td>처리완료 후 재수집에서 순위 미달 확인</td>
+                <td>재처리 후 처리완료 → 재판정</td>
+              </tr>
+              <tr>
+                <td><span class="status s-hold">보류</span></td>
+                <td><span class="badge-manual">수동</span></td>
+                <td>처리하지 않음</td>
+                <td>재수집 시 <strong>즉시</strong> history 이동</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-header blue">📊 Looker Studio 페이지 안내</div>
+        <div class="card-body">
+          <table>
+            <thead><tr><th style="width:80px">페이지</th><th>목적</th></tr></thead>
+            <tbody>
+              <tr><td>1페이지</td><td>현재 상태 요약 — 평균 순위·Top5 노출률·차액 KPI, 일자별 추이</td></tr>
+              <tr style="background:var(--yellow)">
+                <td><strong>2페이지 ★</strong></td>
+                <td><strong>즉시 조정 필요 리스트 — 목표 미달 Action Queue 확인. 웹앱 Action Queue 탭에서 직접 처리 가능 (실시간 시트 동기화)</strong></td>
+              </tr>
+              <tr><td>3페이지</td><td><span style="color:#d9d9d9;">노선/편명 추이 — 특정 여정의 시간대별 순위·가격 변화 상세</span></td></tr>
+              <tr><td>4페이지</td><td><span style="color:#d9d9d9;">경쟁사 추이 — 경쟁사별 1위 점유율·자사 대비 차액 분석</span></td></tr>
+              <tr><td>5페이지</td><td><span style="color:#d9d9d9;">카드 프로모션별 추이 — 카드 조건별 순위 및 차액 비교</span></td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+</div>
+
+<div class="loading-overlay" id="loadingOverlay">
+  <div class="ov-spin"></div>
+  <div class="ov-msg" id="loadingMsg">처리 중...</div>
+</div>
+<div class="toast" id="toast"></div>
+
+<script>
+// ── 탭 전환 ──
+function sw(tab){
+  document.querySelectorAll('.tab-pane').forEach(e=>e.classList.remove('active'));
+  document.querySelectorAll('.tab-btn').forEach(e=>e.classList.remove('active'));
+  document.getElementById('t-'+tab).classList.add('active');
+  document.getElementById('tb-'+tab).classList.add('active');
+  if(tab==='queue'&&!qSt.loaded) loadQ();
+}
+
+// ── 탭1: 노선관리 (v3 - Option C 자동 저장) ──
+// ★ 변경 사항:
+//   - "💾 저장 & 동기화" 버튼 제거. 모든 변경사항이 입력 후 800ms 뒤 자동 저장.
+//   - 신규 노선 추가는 "추가" 버튼 클릭 시 즉시 시트 반영 (필수 필드 검증).
+//   - 복제는 클라이언트만 수행. 사용자가 필수 필드 채우면 자동 저장.
+//   - 삭제는 확인 다이얼로그 후 즉시 deleteRoute 호출.
+//   - 다중 사용자 동시 작업: 서버 LockService 가 race condition 차단.
+//   - Action Queue 가 변경한 dr/순위는 다른 노선에서 보존됨.
+const fligtmonitoringVersion = "v1.3";
+const rSt = {
+  routes:[], cards:[], fareTypes:[], regions:[],
+  activeR:'전체', selIdx:null, q:'',
+  sheetRowCount:0,
+  cloneSrc: null,   // ★ [v6] 복제 모드: 원본 routeIdx (null이면 신규 모드)
+  addCards: null,   // ★ [v6] 추가/복제 폼의 카드 설정 임시 저장소
+};
+
+// 자동 저장 상태 관리
+const rsv = {
+  timers: {},          // routeIdx → setTimeout id (debounce)
+  pending: new Set(),  // 저장 대기 중인 routeIdx 목록
+  saving: 0,           // 현재 저장 중인 호출 수 (>=0)
+  lastErrorMsg: '',
+};
+
+const RSV_DEBOUNCE_MS = 800;
+
+// isDirect 정규화
+function isDT(v){return v===true||String(v).toUpperCase()==='TRUE';}
+
+// ─── routeKey 생성 (서버와 동일 포맷) ────────────────────────
+function makeRouteKey(r){
+  const dep=String(r.departure||'').toUpperCase().trim();
+  const dst=String(r.destination||'').toUpperCase().trim();
+  const dd=String(r.depart_date||'').replace(/-/g,'');
+  const rd=String(r.return_date||'').replace(/-/g,'');
+  const df=String(r.dep_seg1_flight||'').trim();
+  const rf=String(r.ret_seg1_flight||'').trim();
+  return `${dep}|${dst}|${dd}|${rd}|${df}|${rf}`;
+}
+
+// 저장 가능한 상태인지 체크 (필수 필드)
+function isRouteValidForSave(r){
+  return !!(r.departure && r.destination
+    && r.depart_date && r.return_date
+    && r.dep_seg1_flight && r.ret_seg1_flight);
+}
+
+// ─── 자동 저장 indicator ─────────────────────────────────────
+function setRsvInd(state, msg){
+  const el=document.getElementById('rsv-ind');
+  const tx=document.getElementById('rsv-txt');
+  if(!el||!tx) return;
+  el.classList.remove('rsv-idle','rsv-pending','rsv-saving','rsv-saved','rsv-error','rsv-invalid');
+  el.classList.add('rsv-'+state);
+  const labels={
+    idle:'대기 중',
+    pending:'⏱ 저장 예정',
+    saving:'⟳ 저장 중',
+    saved:'✓ 저장됨',
+    error:'✕ 저장 실패',
+    invalid:'⚠ 입력 부족',
+  };
+  tx.textContent=msg||labels[state]||'';
+  el.title = state==='error' ? rsv.lastErrorMsg : '';
+}
+
+// ─── 자동 저장 스케줄러 ──────────────────────────────────────
+function scheduleAutoSave(routeIdx){
+  if(routeIdx==null) return;
+  const r=rSt.routes[routeIdx];
+  if(!r) return;
+
+  // 기존 타이머 취소
+  if(rsv.timers[routeIdx]) clearTimeout(rsv.timers[routeIdx]);
+  rsv.pending.add(routeIdx);
+
+  // 필수 필드 부족이면 indicator만 invalid 표시 (자동 저장 안 함)
+  if(!isRouteValidForSave(r)){
+    setRsvInd('invalid','필수 항목 입력 필요');
+    return;
+  }
+
+  setRsvInd('pending');
+  rsv.timers[routeIdx]=setTimeout(()=>{
+    delete rsv.timers[routeIdx];
+    doAutoSave(routeIdx);
+  },RSV_DEBOUNCE_MS);
+}
+
+function doAutoSave(routeIdx){
+  const r=rSt.routes[routeIdx];
+  if(!r){rsv.pending.delete(routeIdx);return;}
+  if(!isRouteValidForSave(r)){
+    setRsvInd('invalid','필수 항목 입력 필요');
+    return;
+  }
+
+  // ★★★ savedKey가 없으면 시트 매칭 불가 → 자동저장 차단
+  //     (fallback으로 makeRouteKey(r)을 쓰면 식별 필드 수정 시
+  //      oldKey===newKey가 되어 시트의 옛 행을 못 찾고 신규 row 추가됨)
+  const oldKey = r.savedKey || r._savedKey;
+  if(!oldKey){
+    rsv.pending.delete(routeIdx);
+    setRsvInd('error','savedKey 누락 — 새로고침 필요');
+    toast('이 노선의 시트 매칭 키가 없습니다. 새로고침 후 다시 시도하세요.','error');
+    return;
+  }
+
+  rsv.saving++;
+  setRsvInd('saving');
+
+  google.script.run
+    .withSuccessHandler(res=>{
+      rsv.saving--;
+      rsv.pending.delete(routeIdx);
+      if(res&&(res.savedKey||res.newKey)) r.savedKey=res.savedKey||res.newKey;
+      if(rsv.saving===0&&rsv.pending.size===0){
+        setRsvInd('saved','저장됨 '+nowTm());
+        if(res&&res.rowCount!=null){
+          rSt.sheetRowCount=res.rowCount;
+          renderSheetCount();
+        }
+      }
+    })
+    .withFailureHandler(e=>{
+      rsv.saving--;
+      rsv.pending.delete(routeIdx);
+      rsv.lastErrorMsg=e&&e.message?e.message:'알 수 없는 오류';
+      setRsvInd('error', rsv.lastErrorMsg);
+      toast('저장 실패: '+rsv.lastErrorMsg,'error');
+    })
+    .saveRoute(r, oldKey);
+}
+
+function nowTm(){
+  const d=new Date();
+  const pad=n=>String(n).padStart(2,'0');
+  return `${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}`;
+}
+
+// ─── 초기 로드 ───────────────────────────────────────────────
+window.onload=()=>{
+  document.getElementById('hdrTime').textContent=fligtmonitoringVersion+' 로드: '+new Date().toLocaleTimeString('ko-KR');
+  setRsvInd('idle');
+  google.script.run.withSuccessHandler(d=>{
+    rSt.routes=(d.routes||[]).map(r=>({...r,isDirect:isDT(r.isDirect)?'TRUE':'FALSE'}));
+    rSt.cards=d.cards||[];
+    rSt.fareTypes=d.fareTypes||[{code:'Y',name:'일반'}];
+    rSt.regions=['전체',...new Set(rSt.routes.map(r=>r.region||'기타').filter(Boolean))];
+    rSt.sheetRowCount=d.rowCount||0;
+    rRtabs();rList();renderSheetCount();
+  }).withFailureHandler(e=>{
+    document.getElementById('rlist').innerHTML=`<div class="emp"><div class="ei">⚠️</div><p>${e.message}</p></div>`;
+  }).getRouteManagerData();
+};
+
+function rRtabs(){
+  document.getElementById('rtabs').innerHTML=rSt.regions.map(r=>{
+    const c=r==='전체'?rSt.routes.length:rSt.routes.filter(x=>x.region===r).length;
+    return`<button class="sub-gnb-tab ${r===rSt.activeR?'on':''}" onclick="selReg('${r}')">${r}<span class="cnt">${c}</span></button>`;
+  }).join('');
+}
+function selReg(r){
+  rSt.activeR=r;rSt.selIdx=null;rRtabs();rList();
+  document.getElementById('dp').innerHTML='<div class="pr-empty"><div class="ei">✈</div><p style="font-size:13px">노선을 선택하세요</p></div>';
+}
+function fRoutes(){rSt.q=document.getElementById('srch').value.toLowerCase();rList();}
+function getVis(){
+  let r=rSt.routes;
+  if(rSt.activeR!=='전체')r=r.filter(x=>x.region===rSt.activeR);
+  if(rSt.q){const q=rSt.q;r=r.filter(x=>(x.departure||'').toLowerCase().includes(q)||(x.destination||'').toLowerCase().includes(q)||(x.dep_seg1_flight||'').toLowerCase().includes(q)||(x.ret_seg1_flight||'').toLowerCase().includes(q));}
+  return r;
+}
+function rList(){
+  const el=document.getElementById('rlist'),vis=getVis();
+  if(!vis.length){el.innerHTML='<div class="emp"><div class="ei">🛫</div><p>표시할 노선이 없습니다.</p></div>';return;}
+  const odCounts={};
+  vis.forEach(r=>{
+    const k=`${String(r.departure||'').toUpperCase()}-${String(r.destination||'').toUpperCase()}`;
+    odCounts[k]=(odCounts[k]||0)+1;
+  });
+  el.innerHTML=vis.map((r,idx)=>{
+    const i=rSt.routes.indexOf(r),act=r.use_yn==='y'||r.use_yn===true,sel=rSt.selIdx===i;
+    const dd=fd(r.depart_date),rd=fd(r.return_date);
+    const activeSets=(r.cardSettings||[]).filter(c=>c.on===true||c.on==='y');
+    const onCnt=activeSets.length;
+    const ranks=activeSets.map(c=>+c.targetRank||0).filter(v=>v>0);
+    const avgRank=ranks.length?Math.round(ranks.reduce((a,b)=>a+b,0)/ranks.length):null;
+    const prev=vis[idx-1];
+    const isNewGroup=!prev||
+      String(prev.departure||'').toUpperCase()!==String(r.departure||'').toUpperCase()||
+      String(prev.destination||'').toUpperCase()!==String(r.destination||'').toUpperCase();
+    const odKey=`${String(r.departure||'').toUpperCase()}-${String(r.destination||'').toUpperCase()}`;
+    const hdr=isNewGroup?`<div class="od-hdr">
+      <span class="od-pair"><strong>${r.departure||'?'}</strong><span class="ar">→</span><strong>${r.destination||'?'}</strong></span>
+      <span class="od-rgn">${r.region||''}</span>
+      <span class="od-cnt">${odCounts[odKey]}여정</span>
+    </div>`:'';
+    return`${hdr}<div class="rcard ${act?'':'off'} ${sel?'sel':''}" onclick="selR(${i})">
+      <div class="rcrow">
+        <div style="flex:1;min-width:0">
+          <div class="rmain"><strong>${r.departure||'?'}</strong><span class="ar">→</span><strong>${r.destination||'?'}</strong><span style="font-size:11px;color:var(--dk-text3);font-weight:400">${r.region||''}</span></div>
+          <div class="rsub"><span>${r.dep_seg1_carrier||''}${r.dep_seg1_flight||''}</span>${dd?`<span class="sep">·</span><span>${dd.slice(5)} ~ ${(rd||'').slice(5)}</span>`:''} ${onCnt?`<span class="sep">·</span><span style="color:var(--dk-accent)">카드 ${onCnt}개</span>`:''}</div>
+        </div>
+        <div class="badges">${!isDT(r.isDirect)?`<span class="bdg" style="background:#1e2835;color:#64b5f6">경유</span>`:''}<span class="bdg bp">${r.priority||'1hour'}</span>${avgRank!==null?`<span class="bdg br">avg ${avgRank}위</span>`:''}<span class="bdg ${act?'bon':'boff'}">${act?'●':'○'}</span></div>
+      </div></div>`;
+  }).join('');
+}
+function selR(i){rSt.selIdx=i;rList();rDetail(i);}
+function rDetail(i){
+  const r=rSt.routes[i],act=r.use_yn==='y'||r.use_yn===true;
+  const bCs=(r.cardSettings||[]).find(c=>c.code==='_BASE_')||{};
+  const bOn=bCs.on!==false,bDr=bCs.dr!==undefined?bCs.dr:(r.baseDr||''),bRank=bCs.targetRank!==undefined?bCs.targetRank:'';
+  const baseTarget = r.cardSettings ? (r.cardSettings.find(c=>c.code==='_BASE_')||{}).target || r.target || '' : r.target || '';
+
+  // ★ [v6 신규] 식별자 잠금: 시트에 이미 저장된 노선(savedKey 존재)은
+  //   Code 구성 필드를 잠금. 신규/복제(savedKey 없음)는 입력 가능.
+  const lk = !!r.savedKey;
+  const lkAttr  = lk ? 'disabled' : '';
+  const lkTip   = lk ? 'title="🔒 Code 구성 필드 — 수정하려면 [🚫 비활성화] 후 새 노선 추가"' : '';
+  const lkStyle = lk ? 'background:rgba(139,144,168,.15);color:var(--dk-text2);cursor:not-allowed;' : '';
+
+  const cHtml=`<div class="ci base ${bOn?'on':''}" id="ci-${i}-_BASE_">
+    <div class="ci-top"><input type="checkbox" class="ccb" ${bOn?'checked':''} id="ck-${i}-_BASE_" onchange="togC(${i},'_BASE_',this.checked)"><label class="cnm bnm" for="ck-${i}-_BASE_">성인 / 모든결제</label><span class="ccd bcd">기본가</span>${baseTarget?`<a href="${baseTarget}" target="_blank" rel="noopener" class="card-link" title="네이버 항공 바로가기">🔗</a>`:''}</div>
+    <div class="ci-fields">
+      <div class="cdr"><span class="cdrl">DR</span><input type="number" class="cdri" id="dr-${i}-_BASE_" value="${bDr}" placeholder="0.0" step="0.1" min="0" max="100" ${bOn?'':'disabled'} oninput="updDR(${i},'_BASE_',this.value)"><span class="cdru">%</span></div>
+      <div class="cdr"><span class="cdrl">목표순위</span><input type="number" class="cdri rank-in" id="rk-${i}-_BASE_" value="${bRank}" placeholder="1" min="1" max="20" ${bOn?'':'disabled'} oninput="updRank(${i},'_BASE_',this.value)"><span class="cdru">위</span></div>
+    </div>
+  </div>`+
+  rSt.cards.map(c=>{const cs=(r.cardSettings||[]).find(x=>x.code===c.code)||{};const on=cs.on===true||cs.on==='y';const dr=cs.dr!==undefined?cs.dr:'';const rank=cs.targetRank!==undefined?cs.targetRank:'';
+    return`<div class="ci ${on?'on':''}" id="ci-${i}-${c.code}">
+      <div class="ci-top"><input type="checkbox" class="ccb" ${on?'checked':''} id="ck-${i}-${c.code}" onchange="togC(${i},'${c.code}',this.checked)"><label class="cnm" for="ck-${i}-${c.code}">${c.name}</label><span class="ccd">${c.code}</span>${cs.target?`<a href="${cs.target}" target="_blank" rel="noopener" class="card-link" title="네이버 항공 바로가기">🔗</a>`:''}</div>
+      <div class="ci-fields">
+        <div class="cdr"><span class="cdrl">DR</span><input type="number" class="cdri" id="dr-${i}-${c.code}" value="${dr}" placeholder="0.0" step="0.1" min="0" max="100" ${on?'':'disabled'} oninput="updDR(${i},'${c.code}',this.value)"><span class="cdru">%</span></div>
+        <div class="cdr"><span class="cdrl">목표순위</span><input type="number" class="cdri rank-in" id="rk-${i}-${c.code}" value="${rank}" placeholder="1" min="1" max="20" ${on?'':'disabled'} oninput="updRank(${i},'${c.code}',this.value)"><span class="cdru">위</span></div>
+      </div>
+    </div>`;}).join('');
+  document.getElementById('dp').innerHTML=`
+  <div class="d-hdr">
+    <div>
+      <div class="d-title"><span>${r.departure||'?'}</span><span class="ar">→</span><span>${r.destination||'?'}</span><span style="font-size:13px;color:var(--dk-text3);font-weight:500">${r.region||''}</span></div>
+      <div class="d-sub">${r.dep_seg1_carrier||''}${r.dep_seg1_flight||''} / ${r.ret_seg1_carrier||''}${r.ret_seg1_flight||''} · ${fd(r.depart_date)||''} ~ ${fd(r.return_date)||''}</div>
+    </div>
+    <div style="font-size:11px;color:var(--dk-text3);text-align:right">
+      <div>변경사항은 자동 저장됩니다</div>
+      <div style="margin-top:2px">debounce ${RSV_DEBOUNCE_MS}ms</div>
+    </div>
+  </div>
+  <div class="d-body">
+    ${lk ? `<div style="background:rgba(255,193,7,.08);border:1px solid rgba(255,193,7,.3);border-radius:7px;padding:9px 12px;margin-bottom:12px;font-size:12px;color:#ffb74d;line-height:1.55">
+      🔒 <strong>식별자 필드는 잠금되어 있습니다.</strong> 출발/도착·날짜·편명·직항여부·FareType은 Code 구성 요소로, 변경 시 데이터 정합성 이슈가 발생합니다.<br>
+      수정이 필요하면 하단 <strong>[🚫 비활성화]</strong> 후 새 노선을 추가하세요.
+    </div>` : ''}
+    <div class="slbl" style="margin-bottom:8px">기본 정보 ${lk ? '<span style="color:var(--dk-text3);font-weight:400;font-size:11px;text-transform:none;margin-left:6px">🔒 식별자 잠금</span>' : ''}</div>
+    <div class="fg fg2" style="margin-bottom:8px">
+      <div><div class="flbl">출발공항</div><input class="fi" value="${r.departure||''}" ${lkAttr} ${lkTip} style="text-transform:uppercase;${lkStyle}" placeholder="ICN" onchange="uF(${i},'departure',this.value.toUpperCase())"></div>
+      <div><div class="flbl">도착공항</div><input class="fi" value="${r.destination||''}" ${lkAttr} ${lkTip} style="text-transform:uppercase;${lkStyle}" placeholder="FUK" onchange="uF(${i},'destination',this.value.toUpperCase())"></div>
+    </div>
+    <div class="fg fg2" style="margin-bottom:8px">
+      <div><div class="flbl">출발일</div><input class="fi" type="date" value="${toId(r.depart_date)}" ${lkAttr} ${lkTip} style="${lkStyle}" onchange="uF(${i},'depart_date',this.value)"></div>
+      <div><div class="flbl">귀국일</div><input class="fi" type="date" value="${toId(r.return_date)}" ${lkAttr} ${lkTip} style="${lkStyle}" onchange="uF(${i},'return_date',this.value)"></div>
+    </div>
+    <div class="fg fg2" style="margin-bottom:8px">
+      <div><div class="flbl">출발편명</div><input class="fi" value="${r.dep_seg1_flight||''}" ${lkAttr} ${lkTip} style="text-transform:uppercase;${lkStyle}" placeholder="KE0781" onchange="uFl(${i},'dep',this.value)"></div>
+      <div><div class="flbl">귀국편명</div><input class="fi" value="${r.ret_seg1_flight||''}" ${lkAttr} ${lkTip} style="text-transform:uppercase;${lkStyle}" placeholder="KE0796" onchange="uFl(${i},'ret',this.value)"></div>
+    </div>
+    <div class="fg fg3">
+      <div><div class="flbl">수집주기</div><select class="fs" onchange="uF(${i},'priority',this.value)">${['1hour','3hour','6hour','12hour','1day'].map(p=>'<option '+(r.priority===p?'selected':'')+'>'+p+'</option>').join('')}</select></div>
+      <div><div class="flbl">Net가격</div><input class="fi" type="number" value="${r.net||''}" placeholder="370000" onchange="uF(${i},'net',+this.value)"></div>
+      <div><div class="flbl">Fare Type</div><select class="fs" ${lkAttr} ${lkTip} style="${lkStyle}" onchange="uF(${i},'fareType',this.value)">${rSt.fareTypes.map(ft=>'<option '+(r.fareType===ft.code?'selected':'')+' value="'+ft.code+'">'+ft.code+'</option>').join('')}</select></div>
+    </div>
+    <div class="trow" style="margin-bottom:6px">
+      <span class="tlbl">직항 여부 ${lk ? '<span style="font-size:10px;color:var(--dk-text3);margin-left:4px">🔒</span>' : ''}</span>
+      <label class="toggle" ${lk ? 'style="opacity:.5;pointer-events:none"' : ''}><input type="checkbox" ${isDT(r.isDirect)?'checked':''} ${lkAttr} onchange="uF(${i},'isDirect',this.checked?'TRUE':'FALSE');rDetail(${i})"><div class="ttrack"><div class="tthumb"></div></div></label>
+    </div>
+    ${!isDT(r.isDirect)?`<div style="background:rgba(0,0,0,.2);border:1px solid var(--dk-border);border-radius:8px;padding:10px;margin-bottom:6px">
+      <div style="font-size:11px;font-weight:700;color:var(--dk-text3);text-transform:uppercase;letter-spacing:.6px;margin-bottom:8px">⟳ 경유지 설정 <span style="font-size:10px;font-weight:400;text-transform:none;letter-spacing:0;color:var(--dk-text3);margin-left:4px">· Code 무관, 수정 가능</span></div>
+      <div class="fg fg2" style="margin-bottom:6px">
+        <div><div class="flbl">경유일 (출발)</div><input class="fi" type="date" value="${toId(r.dep_seg2_date)}" onchange="uF(${i},'dep_seg2_date',this.value)"></div>
+        <div><div class="flbl">경유공항 (출발)</div><input class="fi" value="${r.dep_seg2_airport||''}" style="text-transform:uppercase" placeholder="CAN" onchange="uF(${i},'dep_seg2_airport',this.value.toUpperCase())"></div>
+      </div>
+      <div class="fg fg2" style="margin-bottom:8px">
+        <div><div class="flbl">경유편명 (출발)</div><input class="fi" value="${r.dep_seg2_flight||''}" style="text-transform:uppercase" placeholder="CZ0301" onchange="uF2(${i},'dep2',this.value)"></div>
+        <div></div>
+      </div>
+      <div style="height:1px;background:var(--dk-border);margin:0 0 8px"></div>
+      <div class="fg fg2" style="margin-bottom:6px">
+        <div><div class="flbl">경유일 (귀국)</div><input class="fi" type="date" value="${toId(r.ret_seg2_date)}" onchange="uF(${i},'ret_seg2_date',this.value)"></div>
+        <div><div class="flbl">경유공항 (귀국)</div><input class="fi" value="${r.ret_seg2_airport||''}" style="text-transform:uppercase" placeholder="CAN" onchange="uF(${i},'ret_seg2_airport',this.value.toUpperCase())"></div>
+      </div>
+      <div class="fg fg2">
+        <div><div class="flbl">경유편명 (귀국)</div><input class="fi" value="${r.ret_seg2_flight||''}" style="text-transform:uppercase" placeholder="CZ0337" onchange="uF2(${i},'ret2',this.value)"></div>
+        <div></div>
+      </div>
+    </div>`:``}
+    <div class="trow"><span class="tlbl">수집 활성화</span><label class="toggle"><input type="checkbox" ${act?'checked':''} onchange="uF(${i},'use_yn',this.checked?'y':'n')"><div class="ttrack"><div class="tthumb"></div></div></label></div>
+    <div class="divider"></div>
+    <div class="slbl">카드 프로모션 설정</div>
+    <div style="font-size:11px;color:var(--dk-text3);margin-bottom:10px">체크 시 활성화 · DR 항목별 개별 설정 · 성인/모든결제 별도 ON/OFF 가능</div>
+    <div class="cg">${cHtml}</div>
+  </div>
+  <div class="d-ftr">
+    ${r.use_yn==='y'
+      ? `<button class="btn-ghost" onclick="deactR(${i})" title="모든 카드 use_yn=n (행/Code 보존)">🚫 비활성화</button>`
+      : `<button class="btn-ghost" onclick="actR(${i})" style="color:var(--dk-green)" title="모든 시트 행 use_yn=y 복원">✓ 활성화</button>`
+    }
+    <button class="btn-ghost cl" onclick="cloneR(${i})">⊕ 복제</button>
+    <button class="btn-ghost" onclick="hardDelR(${i})" style="margin-left:auto;font-size:11px;color:var(--dk-red);opacity:.7" title="시트에서 행 영구 제거 (Code 손실, 복구 불가)">✕ 영구 삭제</button>
+  </div>`;
+}
+
+// ★ [v6 신규] 식별자 잠금 대상 필드 (Code 구성 요소)
+// ★ [v6.1] 식별자 잠금 대상 = Code 구성 요소만
+//   selectedFlight regex 가 dep_seg1_flight 만 추출하므로 seg2_* 는 Code 무관 → 잠금 제외
+const LOCKED_FIELDS = new Set([
+  'departure','destination','depart_date','return_date',
+  'isDirect','fareType',
+]);
+
+function uF(i,k,v){
+  // ★ [v6] 잠금 가드: savedKey 존재 (= 시트 저장된 노선) + 잠금 필드면 차단
+  if(rSt.routes[i].savedKey && LOCKED_FIELDS.has(k)){
+    toast('🔒 '+k+'는 식별자 필드로 변경할 수 없습니다. [🚫 비활성화] 후 새 노선 추가하세요.','error');
+    rDetail(i); // UI 복원 (잠금 표시로 다시 렌더)
+    return;
+  }
+  // [v4] use_yn 변경 = _BASE_ 카드 ON/OFF 의 alias.
+  if(k==='use_yn'){
+    const turnOn=(v==='y'||v===true);
+    togC(i,'_BASE_',turnOn);
+    rDetail(i);
+    return;
+  }
+  rSt.routes[i][k]=v;
+  // 직항으로 변경 시 경유 데이터 자동 클리어 (신규 노선만 해당, 잠금 노선은 위에서 차단됨)
+  if(k==='isDirect' && (v==='TRUE' || v===true)){
+    const r=rSt.routes[i];
+    ['dep_seg2_date','dep_seg2_airport','dep_seg2_carrier','dep_seg2_flight',
+     'ret_seg2_date','ret_seg2_airport','ret_seg2_carrier','ret_seg2_flight']
+      .forEach(f=>{ r[f]=''; });
+  }
+  rList();
+  scheduleAutoSave(i);
+  if(k==='destination'){
+    google.script.run.withSuccessHandler(reg=>{
+      rSt.routes[i].region=reg;updRegs();rRtabs();rList();
+    }).getRegionForAirport(v);
+  }
+}
+function uFl(i,seg,v){
+  // ★ [v6] 잠금 가드: 편명도 Code 구성 필드
+  if(rSt.routes[i].savedKey){
+    toast('🔒 편명은 식별자 필드로 변경할 수 없습니다. [🚫 비활성화] 후 새 노선 추가하세요.','error');
+    rDetail(i);
+    return;
+  }
+  const u=v.toUpperCase().trim();
+  const carrier=u.slice(0,2);
+  if(seg==='dep'){rSt.routes[i].dep_seg1_carrier=carrier;rSt.routes[i].dep_seg1_flight=u;}
+  else{rSt.routes[i].ret_seg1_carrier=carrier;rSt.routes[i].ret_seg1_flight=u;}
+  rList();
+  scheduleAutoSave(i);
+}
+function uF2(i,seg,v){
+  // [v6.1] 경유지 편명은 Code 구성과 무관 → 잠금 없음, 항상 수정 가능
+  const u=v.toUpperCase().trim();
+  const carrier=u.slice(0,2);
+  if(seg==='dep2'){rSt.routes[i].dep_seg2_carrier=carrier;rSt.routes[i].dep_seg2_flight=u;}
+  else{rSt.routes[i].ret_seg2_carrier=carrier;rSt.routes[i].ret_seg2_flight=u;}
+  scheduleAutoSave(i);
+}
+function togC(ri,code,on){
+  const r=rSt.routes[ri];
+  if(!r.cardSettings)r.cardSettings=[];
+  let cs=r.cardSettings.find(c=>c.code===code);
+  if(!cs){cs={code,on:false,dr:'',targetRank:''};r.cardSettings.push(cs);}
+  cs.on=on;
+  if(code==='_BASE_') r.hasBase=on;
+  const de=document.getElementById(`dr-${ri}-${code}`);
+  const rke=document.getElementById(`rk-${ri}-${code}`);
+  const ce=document.getElementById(`ci-${ri}-${code}`);
+  if(de)de.disabled=!on;
+  if(rke)rke.disabled=!on;
+  if(ce) on?ce.classList.add('on'):ce.classList.remove('on');
+  // [v4] r.use_yn 재계산 (계산값) + 변경 시 노선 마스터 토글/d-ftr 갱신
+  const oldUseYn=r.use_yn;
+  recalcRouteUseYn(r);
+  rList();
+  if(oldUseYn!==r.use_yn && rSt.selIdx===ri) rDetail(ri);
+  scheduleAutoSave(ri);
+}
+
+// [v4] 노선 use_yn 계산값 갱신 (cs.on=true 카드 하나라도 있으면 'y')
+function recalcRouteUseYn(r){
+  const anyOn=(r.cardSettings||[]).some(cs=>cs.on===true);
+  r.use_yn=anyOn?'y':'n';
+}
+function updDR(ri,code,v){
+  const r=rSt.routes[ri];
+  if(!r.cardSettings)r.cardSettings=[];
+  let cs=r.cardSettings.find(c=>c.code===code);
+  if(!cs){cs={code,on:true,dr:'',targetRank:''};r.cardSettings.push(cs);}
+  cs.dr=v;
+  scheduleAutoSave(ri);
+}
+function updRank(ri,code,v){
+  const r=rSt.routes[ri];
+  if(!r.cardSettings)r.cardSettings=[];
+  let cs=r.cardSettings.find(c=>c.code===code);
+  if(!cs){cs={code,on:true,dr:'',targetRank:''};r.cardSettings.push(cs);}
+  cs.targetRank=v?+v:'';
+  rList();
+  scheduleAutoSave(ri);
+}
+
+// ─── 복제 (시트에는 즉시 추가 안 함) ─────────────────────────
+// ★ [v6] 복제: 시트에 즉시 추가하지 않고, 새 노선 추가 폼을 prefill 모드로 연다.
+//        사용자가 [추가] 버튼을 눌러야 비로소 saveRoute 호출 → 시트 저장.
+function cloneR(i){
+  rSt.cloneSrc = i;
+  showAdd();  // prefill 적용 (rSt.cloneSrc 기준)
+  toast('복제 모드: 정보를 수정한 뒤 [추가] 버튼으로 저장하세요.','info');
+}
+
+// ─── 비활성화 (Soft Delete: use_yn='n', 행 보존) ───────────
+function deactR(i){
+  const r=rSt.routes[i];
+  if(!confirm(`${r.departure}→${r.destination} 노선을 비활성화할까요?\n\n• 수집 중단\n• 모든 카드 use_yn='n' (행 보존)\n• Code/DR/순위 모두 유지\n• 언제든 다시 활성화 가능`)) return;
+
+  // race 방지
+  Object.values(rsv.timers).forEach(t=>clearTimeout(t));
+  rsv.timers={};
+  rsv.pending.clear();
+
+  // 낙관적 UI
+  const prevState=(r.cardSettings||[]).map(cs=>({code:cs.code,on:cs.on}));
+  (r.cardSettings||[]).forEach(cs=>cs.on=false);
+  r.use_yn='n';
+  rList();rDetail(i);
+
+  // ★★★ savedKey가 없으면 현재 routeData로 키 빌드 (캐시/자동저장 실패 대비)
+  //     _savedKey 도 fallback으로 시도 (옛 캐시 클라이언트 호환)
+  const keyToUse = r.savedKey || r._savedKey || makeRouteKey(r);
+
+  // routeData에 필수 필드가 아예 없는 신규/복제 직후만 시트 저장 전으로 처리
+  if(!keyToUse || !isRouteValidForSave(r)){
+    toast('비활성화 완료 (시트 저장 전 상태)','info');
+    return;
+  }
+
+  showLoading('비활성화 중...');
+  google.script.run
+    .withSuccessHandler(res=>{
+      hideLoading();
+      const aff=res&&res.affected||0;
+      if(aff===0){
+        // 매칭 0건 = 시트의 그 routeKey 가진 행 없음
+        // → 캐시 문제이거나 routeKey 불일치. 강력한 알림.
+        toast(`⚠️ 시트 매칭 실패 (key=${keyToUse}). 새로고침 후 재시도하세요.`,'error');
+        setRsvInd('error','매칭 0건');
+      } else {
+        toast(`비활성화 완료 · ${aff}개 행 보존`,'success');
+        setRsvInd('saved','비활성화 '+nowTm());
+        // 호출 성공이면 savedKey 동기화
+        r.savedKey = keyToUse;
+      }
+    })
+    .withFailureHandler(e=>{
+      hideLoading();
+      // 롤백
+      prevState.forEach(p=>{
+        const cs=(r.cardSettings||[]).find(c=>c.code===p.code);
+        if(cs) cs.on=p.on;
+      });
+      const anyOn=(r.cardSettings||[]).some(cs=>cs.on===true);
+      r.use_yn=anyOn?'y':'n';
+      rList();rDetail(i);
+      toast('비활성화 실패: '+e.message,'error');
+      setRsvInd('error',e.message);
+    })
+    .deactivateRoute(keyToUse);
+}
+
+// ─── 활성화 (Soft Delete 복원: 시트 모든 행 use_yn='y') ────
+function actR(i){
+  const r=rSt.routes[i];
+
+  Object.values(rsv.timers).forEach(t=>clearTimeout(t));
+  rsv.timers={};
+  rsv.pending.clear();
+
+  const keyToUse = r.savedKey || r._savedKey || makeRouteKey(r);
+
+  if(!keyToUse || !isRouteValidForSave(r)){
+    const baseCs=(r.cardSettings||[]).find(cs=>cs.code==='_BASE_');
+    if(baseCs)baseCs.on=true;
+    r.use_yn='y';
+    rList();rDetail(i);
+    return;
+  }
+
+  // 낙관적 UI
+  const prevState=(r.cardSettings||[]).map(cs=>({code:cs.code,on:cs.on}));
+  (r.cardSettings||[]).forEach(cs=>{
+    if(cs.existing||cs._existing) cs.on=true;   // ★ 옛 캐시 호환
+  });
+  r.use_yn='y';
+  rList();rDetail(i);
+
+  showLoading('활성화 중...');
+  google.script.run
+    .withSuccessHandler(res=>{
+      hideLoading();
+      const aff=res&&res.affected||0;
+      if(aff===0){
+        toast(`⚠️ 시트 매칭 실패 (key=${keyToUse}). 새로고침 후 재시도하세요.`,'error');
+        setRsvInd('error','매칭 0건');
+      } else {
+        toast(`활성화 완료 · ${aff}개 행 복원`,'success');
+        setRsvInd('saved','활성화 '+nowTm());
+        r.savedKey = keyToUse;
+      }
+    })
+    .withFailureHandler(e=>{
+      hideLoading();
+      prevState.forEach(p=>{
+        const cs=(r.cardSettings||[]).find(c=>c.code===p.code);
+        if(cs) cs.on=p.on;
+      });
+      const anyOn=(r.cardSettings||[]).some(cs=>cs.on===true);
+      r.use_yn=anyOn?'y':'n';
+      rList();rDetail(i);
+      toast('활성화 실패: '+e.message,'error');
+      setRsvInd('error',e.message);
+    })
+    .activateRoute(keyToUse);
+}
+
+// ─── 영구 삭제 (Hard Delete: 행 자체 시트에서 제거) ────────
+function hardDelR(i){
+  const r=rSt.routes[i];
+  const msg1=`⚠️ 정말 영구 삭제하시겠습니까?\n\n${r.departure}→${r.destination}\n${r.dep_seg1_flight||'?'} / ${r.ret_seg1_flight||'?'}\n\n• 시트에서 모든 카드 행이 영구 제거됩니다\n• Code 손실 → BQ 이력 매칭 끊김\n• 복구 불가\n\n💡 대신 [🚫 비활성화] 사용을 권장합니다.`;
+  if(!confirm(msg1)) return;
+  if(!confirm(`최종 확인:\n정말로 ${r.departure}→${r.destination} 노선을 영구 삭제하시겠습니까?\n이 작업은 되돌릴 수 없습니다.`)) return;
+
+  // ★ 자동저장 race 방지
+  Object.values(rsv.timers).forEach(t=>clearTimeout(t));
+  rsv.timers={};
+  rsv.pending.clear();
+
+  // ★ savedKey fallback (캐시/자동저장 실패 대비)
+  const keyToUse = r.savedKey || r._savedKey || makeRouteKey(r);
+  const wasSaved = !!keyToUse && isRouteValidForSave(r);
+
+  // 클라이언트에서 우선 제거
+  rSt.routes.splice(i,1);
+  rSt.selIdx=null;
+  updRegs();rRtabs();rList();
+  document.getElementById('dp').innerHTML='<div class="pr-empty"><div class="ei">✈</div><p style="font-size:13px">노선을 선택하세요</p></div>';
+
+  if(!wasSaved){
+    toast('시트 저장 전 노선이 제거되었습니다.','info');
+    return;
+  }
+
+  showLoading('영구 삭제 중...');
+  google.script.run
+    .withSuccessHandler(res=>{
+      hideLoading();
+      if(res&&res.deleted!=null){
+        rSt.sheetRowCount=Math.max(0, rSt.sheetRowCount-res.deleted);
+        renderSheetCount();
+      }
+      const del=res&&res.deleted||0;
+      if(del===0){
+        toast(`⚠️ 시트 매칭 실패 (key=${keyToUse}). 새로고침 후 확인하세요.`,'error');
+        setRsvInd('error','매칭 0건');
+      } else {
+        toast(`영구 삭제 완료 · ${del}카드 행 제거`,'success');
+        setRsvInd('saved','영구 삭제 '+nowTm());
+      }
+    })
+    .withFailureHandler(e=>{
+      hideLoading();
+      toast('삭제 실패: '+e.message+' (새로고침 필요)','error');
+      setRsvInd('error', e.message);
+    })
+    .deleteRoute(keyToUse);
+}
+
+// ─── 새 노선 추가 폼 ────────────────────────────────────────
+function showAdd(){
+  const f=document.getElementById('af');
+  if(!f) return;
+  f.style.display='block';
+
+  const src = (rSt.cloneSrc !== null) ? rSt.routes[rSt.cloneSrc] : null;
+  const fld = (id, val) => { const el=document.getElementById(id); if(el) el.value = (val == null ? '' : val); };
+
+  // 헤더 텍스트
+  const tit = document.getElementById('af-title');
+  if(tit){
+    tit.innerHTML = src
+      ? `⊕ 노선 복제 <span style="font-weight:400;color:var(--dk-text3);font-size:11px;margin-left:6px">원본: ${src.departure}→${src.destination} · 수정 후 [추가]</span>`
+      : '✈ 새 노선 추가';
+  }
+
+  // fareType select 옵션 채우기
+  const nft = document.getElementById('nft');
+  if(nft){
+    nft.innerHTML = rSt.fareTypes.map(ft=>'<option value="'+ft.code+'">'+ft.code+'</option>').join('');
+  }
+
+  if(src){
+    // ── 복제: 원본에서 prefill (단, 날짜·편명은 비워두어 사용자 입력 유도 권장)
+    //         원본 그대로 두면 routeKey 충돌 위험. 식별자는 사용자가 의도적으로 바꾸도록 안내.
+    fld('nd',  src.departure || '');
+    fld('ns',  src.destination || '');
+    fld('ndd', toId(src.depart_date));
+    fld('nrd', toId(src.return_date));
+    fld('ndf', src.dep_seg1_flight || '');
+    fld('nrf', src.ret_seg1_flight || '');
+    fld('n-d2d', toId(src.dep_seg2_date));
+    fld('n-d2a', src.dep_seg2_airport || '');
+    fld('n-d2f', src.dep_seg2_flight || '');
+    fld('n-r2d', toId(src.ret_seg2_date));
+    fld('n-r2a', src.ret_seg2_airport || '');
+    fld('n-r2f', src.ret_seg2_flight || '');
+    fld('nn',  src.net || '');
+    const np = document.getElementById('np');
+    if(np) np.value = src.priority || '1hour';
+    if(nft) nft.value = src.fareType || 'Y';
+    const nd = document.getElementById('n-direct');
+    if(nd) nd.checked = isDT(src.isDirect);
+    toggleAddTransit(isDT(src.isDirect));
+  } else {
+    // ── 신규: 빈 폼
+    ['nd','ns','ndd','nrd','ndf','nrf','n-d2d','n-d2a','n-d2f','n-r2d','n-r2a','n-r2f','nn'].forEach(id=>fld(id,''));
+    const np = document.getElementById('np'); if(np) np.selectedIndex = 0;
+    if(nft) nft.value = 'Y';
+    const nd = document.getElementById('n-direct'); if(nd) nd.checked = true;
+    toggleAddTransit(true);
+  }
+
+  renderAddCards(src);
+  document.getElementById('nd').focus();
+}
+function hideAdd(){
+  const f=document.getElementById('af');
+  if(f) f.style.display='none';
+  rSt.cloneSrc = null;
+  rSt.addCards = null;
+}
+// ★ [v6] 추가/복제 폼의 카드 프로모션 영역 렌더링
+function renderAddCards(src){
+  const wrap = document.getElementById('n-cards-wrap');
+  if(!wrap) return;
+
+  // 복제: 원본 cardSettings deep clone (target/existing/useYnRaw는 제거하여 서버에서 재생성)
+  // 신규: 기본값 (BASE만 ON, 나머지 OFF, 값 비움)
+  let settings;
+  if(src){
+    settings = (src.cardSettings || []).map(cs => ({
+      code: cs.code,
+      on: cs.on === true || cs.on === 'y',
+      dr: cs.dr || '',
+      targetRank: cs.targetRank || '',
+    }));
+    // dict에 있지만 원본에 없던 카드는 OFF로 보충
+    rSt.cards.forEach(c=>{
+      if(!settings.find(cs=>cs.code===c.code)){
+        settings.push({code:c.code, on:false, dr:'', targetRank:''});
+      }
+    });
+    if(!settings.find(cs=>cs.code==='_BASE_')){
+      settings.unshift({code:'_BASE_', on:true, dr:'', targetRank:''});
+    }
+  } else {
+    settings = [
+      {code:'_BASE_', on:true, dr:'', targetRank:''},
+      ...rSt.cards.map(c=>({code:c.code, on:false, dr:'', targetRank:''}))
+    ];
+  }
+  rSt.addCards = settings;
+
+  const cardName = (code) => {
+    if(code === '_BASE_') return '성인 / 모든결제';
+    const c = rSt.cards.find(x=>x.code===code);
+    return c ? c.name : code;
+  };
+  const isBase = (code) => code === '_BASE_';
+
+  wrap.innerHTML = settings.map(cs => {
+    const baseCls = isBase(cs.code) ? 'base' : '';
+    const nmCls = isBase(cs.code) ? 'cnm bnm' : 'cnm';
+    const cdCls = isBase(cs.code) ? 'ccd bcd' : 'ccd';
+    const cdLabel = isBase(cs.code) ? '기본가' : cs.code;
+    return `<div class="ci ${baseCls} ${cs.on?'on':''}" id="nci-${cs.code}">
+      <div class="ci-top">
+        <input type="checkbox" class="ccb" ${cs.on?'checked':''} onchange="togAddC('${cs.code}',this.checked)">
+        <label class="${nmCls}">${cardName(cs.code)}</label>
+        <span class="${cdCls}">${cdLabel}</span>
+      </div>
+      <div class="ci-fields">
+        <div class="cdr"><span class="cdrl">DR</span><input type="number" class="cdri" id="ndr-${cs.code}" value="${cs.dr||''}" placeholder="0.0" step="0.1" min="0" max="100" ${cs.on?'':'disabled'} oninput="updAddDR('${cs.code}',this.value)"><span class="cdru">%</span></div>
+        <div class="cdr"><span class="cdrl">목표순위</span><input type="number" class="cdri rank-in" id="nrk-${cs.code}" value="${cs.targetRank||''}" placeholder="1" min="1" max="20" ${cs.on?'':'disabled'} oninput="updAddRank('${cs.code}',this.value)"><span class="cdru">위</span></div>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+function togAddC(code, on){
+  if(!rSt.addCards) return;
+  let cs = rSt.addCards.find(c=>c.code===code);
+  if(!cs){ cs = {code, on:false, dr:'', targetRank:''}; rSt.addCards.push(cs); }
+  cs.on = on;
+  const ce = document.getElementById('nci-'+code);
+  const de = document.getElementById('ndr-'+code);
+  const re = document.getElementById('nrk-'+code);
+  if(ce) on ? ce.classList.add('on') : ce.classList.remove('on');
+  if(de) de.disabled = !on;
+  if(re) re.disabled = !on;
+}
+function updAddDR(code, v){
+  if(!rSt.addCards) return;
+  let cs = rSt.addCards.find(c=>c.code===code);
+  if(!cs){ cs = {code, on:true, dr:'', targetRank:''}; rSt.addCards.push(cs); }
+  cs.dr = v;
+}
+function updAddRank(code, v){
+  if(!rSt.addCards) return;
+  let cs = rSt.addCards.find(c=>c.code===code);
+  if(!cs){ cs = {code, on:true, dr:'', targetRank:''}; rSt.addCards.push(cs); }
+  cs.targetRank = v ? +v : '';
+}
+function toggleAddTransit(isDirect){
+  document.getElementById('n-transit-wrap').style.display=isDirect?'none':'block';
+}
+
+// ─── 추가 확정 (즉시 시트 반영) ─────────────────────────────
+function confAdd(){
+  const dep=document.getElementById('nd').value.toUpperCase().trim();
+  const dst=document.getElementById('ns').value.toUpperCase().trim();
+  if(!dep||!dst){toast('출발/도착 공항을 입력하세요','error');return;}
+
+  const ddVal=document.getElementById('ndd').value;
+  const rdVal=document.getElementById('nrd').value;
+  if(!ddVal||!rdVal){toast('출발일과 귀국일을 입력하세요','error');return;}
+
+  const df=document.getElementById('ndf').value.toUpperCase().trim();
+  const rf=document.getElementById('nrf').value.toUpperCase().trim();
+  if(!df||!rf){toast('출발편명/귀국편명을 입력하세요','error');return;}
+
+  const isDirect=document.getElementById('n-direct').checked;
+  const d2d=isDirect?'':document.getElementById('n-d2d').value;
+  const d2a=isDirect?'':(document.getElementById('n-d2a').value||'').toUpperCase().trim();
+  const d2f=isDirect?'':(document.getElementById('n-d2f').value||'').toUpperCase().trim();
+  const r2d=isDirect?'':document.getElementById('n-r2d').value;
+  const r2a=isDirect?'':(document.getElementById('n-r2a').value||'').toUpperCase().trim();
+  const r2f=isDirect?'':(document.getElementById('n-r2f').value||'').toUpperCase().trim();
+
+  if(!isDirect){
+    if(!d2d||!d2a||!d2f||!r2d||!r2a||!r2f){
+      toast('경유 모드: 경유일/공항/편명을 모두 입력하세요','error');return;
+    }
+  }
+
+  // ★ [v6] 복제/신규: 폼에서 수집된 카드 설정 (rSt.addCards) 사용
+  const cardSettings = (rSt.addCards && rSt.addCards.length)
+    ? rSt.addCards.map(cs => ({
+        code: cs.code,
+        on: cs.on === true,
+        dr: cs.dr || '',
+        targetRank: cs.targetRank || '',
+        target: '',
+      }))
+    : [
+        {code:'_BASE_',on:true,dr:'',targetRank:'',target:''},
+        ...rSt.cards.map(c=>({code:c.code,on:false,dr:'',targetRank:'',target:''}))
+      ];
+
+  // ★ 최소 1개 카드는 ON 이어야 함 (전부 OFF면 시트에 저장될 행이 없음)
+  if(!cardSettings.some(cs => cs.on === true)){
+    toast('카드 프로모션 중 최소 1개는 활성화되어 있어야 합니다.','error');
+    return;
+  }
+
+  const baseCsOn = (cardSettings.find(cs=>cs.code==='_BASE_')||{}).on === true;
+
+  const nr={
+    use_yn:'y',
+    priority:document.getElementById('np').value,
+    isBlock:'FALSE',
+    departure:dep, destination:dst,
+    depart_date:ddVal,
+    return_date:rdVal,
+    dep_seg1_carrier:df.slice(0,2), dep_seg1_flight:df,
+    dep_seg2_date:d2d, dep_seg2_airport:d2a,
+    dep_seg2_carrier:d2f.slice(0,2), dep_seg2_flight:d2f,
+    ret_seg1_carrier:rf.slice(0,2), ret_seg1_flight:rf,
+    ret_seg2_airport:r2a, ret_seg2_date:r2d,
+    ret_seg2_carrier:r2f.slice(0,2), ret_seg2_flight:r2f,
+    isDirect:isDirect?'TRUE':'FALSE',
+    net:+document.getElementById('nn').value||'',
+    fareType:(document.getElementById('nft')?.value)||'Y',
+    dr:'', targetRank:1,
+    hasBase: baseCsOn,
+    baseDr:'',
+    cardSettings: cardSettings,
+    region:'기타',
+    savedKey:null,   // ★ underscore 제거 (v5 컨벤션과 통일)
+  };
+
+  showLoading(rSt.cloneSrc !== null ? '노선 복제 저장 중...' : '노선 추가 중...');
+  // 1단계: region 조회
+  google.script.run.withSuccessHandler(reg=>{
+    nr.region=reg||'기타';
+    // 2단계: 시트에 즉시 저장 (oldRouteKey=null → 신규 행)
+    setRsvInd('saving');
+    google.script.run
+      .withSuccessHandler(res=>{
+        hideLoading();
+        if(res&&res.newKey) nr.savedKey=res.newKey;
+        if(res&&res.rowCount!=null){
+          rSt.sheetRowCount=res.rowCount;
+        }
+        rSt.routes.push(nr);
+        const ni=rSt.routes.length-1;
+        rSt.selIdx=ni;
+        const wasClone = rSt.cloneSrc !== null;
+        updRegs();rRtabs();rList();renderSheetCount();
+        rDetail(ni);
+        hideAdd();   // cloneSrc / addCards 초기화
+        toast(wasClone ? '복제 저장 완료' : '노선이 추가되었습니다.','success');
+        setRsvInd('saved','저장됨 '+nowTm());
+      })
+      .withFailureHandler(e=>{
+        hideLoading();
+        toast('추가 실패: '+e.message,'error');
+        setRsvInd('error', e.message);
+      })
+      .saveRoute(nr, null);
+  }).withFailureHandler(e=>{
+    hideLoading();
+    toast('지역 조회 실패: '+e.message,'error');
+  }).getRegionForAirport(dst);
+}
+
+// ─── 시트 행수 표시 ─────────────────────────────────────────
+function renderSheetCount(){
+  const el=document.getElementById('sheet-row-count');
+  if(!el) return;
+
+  // ★ use_yn='y' 기준 활성 집계
+  const activeRoutes = rSt.routes.filter(r => r.use_yn === 'y');
+  const activeOdSet = new Set(
+    activeRoutes
+      .filter(r => r.departure && r.destination)
+      .map(r => `${String(r.departure).toUpperCase()}-${String(r.destination).toUpperCase()}`)
+  );
+  // 활성 시트 행 = cs.on=true 카드 수의 합
+  const activeSheetRows = rSt.routes.reduce((sum, r) =>
+    sum + (r.cardSettings || []).filter(cs => cs.on === true).length, 0
+  );
+
+  el.textContent = `노선 ${activeOdSet.size}개 · 여정 ${activeRoutes.length}개 · 시트 ${activeSheetRows}행`;
+}
+function updRegs(){
+  rSt.regions=['전체',...new Set(rSt.routes.map(r=>r.region||'기타').filter(Boolean))];
+}
+
+// ─── 새로고침 (다른 사용자 변경사항 반영) ───────────────────
+function refreshRoutes(){
+  // 저장 대기 중인 항목이 있으면 경고
+  if(rsv.pending.size>0||rsv.saving>0){
+    if(!confirm('아직 저장되지 않은 변경사항이 있습니다.\n새로고침하면 손실될 수 있습니다. 계속하시겠습니까?')) return;
+    Object.values(rsv.timers).forEach(t=>clearTimeout(t));
+    rsv.timers={};
+    rsv.pending.clear();
+  }
+
+  const btn=document.querySelector('.btn-refresh-routes');
+  if(btn){btn.style.animation='spin .6s linear';setTimeout(()=>btn.style.animation='',700);}
+  document.getElementById('rlist').innerHTML='<div class="ldg"><div class="spin"></div>새로고침 중...</div>';
+
+  // 현재 선택 노선의 키 보존
+  const curKey=(rSt.selIdx!==null && rSt.routes[rSt.selIdx])
+    ? rSt.routes[rSt.selIdx]._savedKey || makeRouteKey(rSt.routes[rSt.selIdx])
+    : null;
+  const curRegion=rSt.activeR;
+
+  google.script.run
+    .withSuccessHandler(d=>{
+      rSt.routes=(d.routes||[]).map(r=>({...r,isDirect:isDT(r.isDirect)?'TRUE':'FALSE'}));
+      rSt.cards=d.cards||[];
+      rSt.fareTypes=d.fareTypes||[{code:'Y',name:'일반'}];
+      rSt.regions=['전체',...new Set(rSt.routes.map(r=>r.region||'기타').filter(Boolean))];
+      rSt.sheetRowCount=d.rowCount||0;
+      rSt.activeR=rSt.regions.includes(curRegion)?curRegion:'전체';
+      rRtabs();rList();renderSheetCount();
+      // 키 기반 selIdx 복원
+      let restored=false;
+      if(curKey){
+        const newIdx=rSt.routes.findIndex(r=>(r._savedKey||makeRouteKey(r))===curKey);
+        if(newIdx>=0){
+          rSt.selIdx=newIdx;
+          rList();
+          rDetail(newIdx);
+          restored=true;
+        }
+      }
+      if(!restored){
+        rSt.selIdx=null;
+        document.getElementById('dp').innerHTML='<div class="pr-empty"><div class="ei">✈</div><p style="font-size:13px;line-height:1.7">왼쪽 목록에서 노선을 선택하세요</p></div>';
+      }
+      document.getElementById('hdrTime').textContent=fligtmonitoringVersion+' 새로고침: '+new Date().toLocaleTimeString('ko-KR');
+      setRsvInd('saved','새로고침됨 '+nowTm());
+    })
+    .withFailureHandler(e=>{
+      toast('새로고침 실패: '+e.message,'error');
+      setRsvInd('error', e.message);
+    })
+    .getRouteManagerData();
+}
+
+// ── 탭2: Action Queue (시안 2 고도화) ──
+// ★ 기본 활성 섹션 탭: activeTab 값을 변경하여 기본 노출 탭 조정
+//   가능 값: 'all' (전체) | 'wait' (미처리) | 'recheck' (재확인필요) | 'done' (처리완료/보류)
+const qSt={rows:[],loaded:false,activeTab:'recheck',chipsExpanded:false};
+
+// dep_flight 값에서 항공사 코드와 편명을 분리하는 유틸
+function parseDepFlight(val){
+  const f=String(val||'').trim();
+  if(!f) return {carrier:'',flightNum:''};
+  const parts=f.split(' ').filter(Boolean);
+  if(parts.length>=2) return {carrier:parts[0], flightNum:parts.slice(1).join(' ')};
+  return {carrier:f.slice(0,2), flightNum:f};
+}
+
+// 행 → 카테고리 분류: wait | recheck | done
+function getQCat(r){
+  const s=r.action_status||'';
+  if(s==='재확인필요') return 'recheck';
+  if(s==='처리완료'||s==='보류') return 'done';
+  return 'wait';
+}
+
+function loadQ(){
+  document.getElementById('qtbody').innerHTML='<tr><td colspan="21" style="text-align:center;padding:40px;color:#999">로딩 중...</td></tr>';
+  google.script.run.withSuccessHandler(d=>{
+    qSt.rows=d.rows||[];
+    qSt.loaded=true;
+    updDashboard();
+    updTabBadges();
+    renderQChips();
+    rQtbl();
+    const c=qSt.rows.filter(r=>r.action_status==='대기'||r.action_status==='재확인필요').length;
+    const b=document.getElementById('qbdg');
+    if(b){b.textContent=c;b.classList.toggle('show',c>0);}
+  }).withFailureHandler(e=>{
+    document.getElementById('qtbody').innerHTML=`<tr><td colspan="21" style="text-align:center;padding:40px;color:red">${e.message}</td></tr>`;
+  }).getActionQueueData();
+}
+
+// 4개 대시보드 카드 갱신
+function updDashboard(){
+  const r=qSt.rows;
+  const total=r.length;
+  const done=r.filter(x=>{const s=x.action_status||'';return s==='처리완료'||s==='보류';}).length;
+  const wait=r.filter(x=>getQCat(x)==='wait').length;
+  const recheck=r.filter(x=>getQCat(x)==='recheck').length;
+  const pct=total?Math.round(done/total*100):0;
+
+  // 노선별 진행률 집계
+  const routeStats={};
+  r.forEach(x=>{
+    const rt=x.route||'';
+    if(!routeStats[rt]) routeStats[rt]={total:0,done:0,wait:0};
+    routeStats[rt].total++;
+    if(getQCat(x)==='done') routeStats[rt].done++;
+    if(getQCat(x)==='wait') routeStats[rt].wait++;
+  });
+  const routeList=Object.values(routeStats);
+  const totRoutes=routeList.length;
+  const doneRoutes=routeList.filter(s=>s.done===s.total && s.total>0).length;
+  const waitRoutes=routeList.filter(s=>s.wait>0).length;
+
+  const set=(id,v)=>{const el=document.getElementById(id);if(el)el.textContent=v;};
+  set('d-pct',pct);
+  set('d-done',done);
+  set('d-total',total);
+  set('d-route-done',doneRoutes);
+  set('d-route-tot',totRoutes);
+  set('d-recheck',recheck);
+  set('d-wait',wait);
+  set('d-wait-routes',waitRoutes);
+  set('d-complete',done);
+  set('d-complete-routes',doneRoutes);
+  const pbar=document.getElementById('d-pbar');
+  if(pbar) pbar.style.width=pct+'%';
+}
+
+// 4개 섹션 탭 배지 갱신
+function updTabBadges(){
+  const r=qSt.rows;
+  const cnt={wait:0,recheck:0,done:0};
+  r.forEach(x=>{cnt[getQCat(x)]++;});
+  const set=(id,v)=>{const el=document.getElementById(id);if(el)el.textContent=v;};
+  set('qt-all',r.length);
+  set('qt-wait',cnt.wait);
+  set('qt-recheck',cnt.recheck);
+  set('qt-done',cnt.done);
+
+  // 미처리 0건일 때 .zero 클래스 추가 (녹색 배지)
+  const waitTab=document.querySelector('.q-tab[data-tab="wait"]');
+  if(waitTab) waitTab.classList.toggle('zero',cnt.wait===0);
+}
+
+// 섹션 탭 전환
+function switchQTab(tab){
+  qSt.activeTab=tab;
+  document.querySelectorAll('.q-tab').forEach(el=>{
+    el.classList.toggle('active',el.dataset.tab===tab);
+  });
+  qSt.chipsExpanded=false;
+  renderQChips();
+  rQtbl();
+}
+
+// 노선 칩 렌더링 (현재 탭에 해당하는 노선만)
+function renderQChips(){
+  const tab=qSt.activeTab;
+
+  // 노선별 통계
+  const stats={};
+  qSt.rows.forEach(x=>{
+    const rt=x.route||'';
+    if(!stats[rt]) stats[rt]={route:rt,total:0,done:0,wait:0,recheck:0};
+    stats[rt].total++;
+    const cat=getQCat(x);
+    if(cat==='done') stats[rt].done++;
+    if(cat==='wait') stats[rt].wait++;
+    if(cat==='recheck') stats[rt].recheck++;
+  });
+
+  // 현재 탭에 해당하는 노선만 필터
+  let routes=Object.values(stats).filter(s=>{
+    if(tab==='wait') return s.wait>0;
+    if(tab==='recheck') return s.recheck>0;
+    if(tab==='done') return s.done>0;
+    return true; // 'all'
+  });
+
+  // 정렬: 진행률 낮은 순 (미완료 비율 높은 순)
+  routes.sort((a,b)=>{
+    const pa=a.total?a.done/a.total:0;
+    const pb=b.total?b.done/b.total:0;
+    return pa-pb;
+  });
+
+  // 제목 갱신
+  const tabName={all:'전체',wait:'미처리',recheck:'재확인 필요',done:'처리완료'}[tab];
+  const titleEl=document.getElementById('q-chips-title');
+  if(titleEl) titleEl.textContent=`${tabName} 노선 (${routes.length}개)`;
+
+  // 칩 HTML
+  const list=document.getElementById('q-chips-list');
+  if(!list) return;
+  if(!routes.length){
+    list.innerHTML=`<span style="color:var(--text-sub);font-size:11px;padding:4px 8px">해당하는 노선이 없습니다</span>`;
+    return;
+  }
+  list.innerHTML=routes.map(s=>{
+    const pct=s.total?Math.round(s.done/s.total*100):0;
+    let cls='p-0';
+    if(pct>=100) cls='p-done';
+    else if(pct>=71) cls='p-hi';
+    else if(pct>=31) cls='p-mid';
+    else if(pct>=1) cls='p-low';
+    const safeId='grp-'+String(s.route).replace(/[^A-Za-z0-9]/g,'-');
+    return `<span class="q-chip ${cls}" style="--pct:${pct}%" onclick="scrollToRoute('${safeId}')">
+      <span class="r-name">${s.route}</span>
+      <span class="r-cnt">${s.done}/${s.total}</span>
+    </span>`;
+  }).join('');
+
+  // 펼치기/접기 상태 적용
+  list.classList.toggle('expanded',qSt.chipsExpanded);
+  const btn=document.getElementById('q-chips-expand-btn');
+  if(btn) btn.textContent=qSt.chipsExpanded?'접기 ▴':'펼치기 ▾';
+}
+
+function toggleQChipsExpand(){
+  qSt.chipsExpanded=!qSt.chipsExpanded;
+  const list=document.getElementById('q-chips-list');
+  if(list) list.classList.toggle('expanded',qSt.chipsExpanded);
+  const btn=document.getElementById('q-chips-expand-btn');
+  if(btn) btn.textContent=qSt.chipsExpanded?'접기 ▴':'펼치기 ▾';
+}
+
+function scrollToRoute(rtId){
+  const el=document.getElementById(rtId);
+  if(!el) return;
+  el.scrollIntoView({behavior:'smooth',block:'start'});
+  el.style.transition='background .3s';
+  const tds=el.querySelectorAll('td');
+  tds.forEach(td=>{const orig=td.style.background;td.style.background='#2c5282';setTimeout(()=>td.style.background=orig||'',900);});
+}
+
+// 접기 토글
+function toggleQHeader(){
+  const area=document.getElementById('q-header-area');
+  if(!area) return;
+  const isCollapsed=area.classList.toggle('collapsed');
+  const ic=document.getElementById('q-collapse-icon');
+  const tx=document.getElementById('q-collapse-text');
+  if(ic) ic.textContent=isCollapsed?'▶':'▼';
+  if(tx) tx.textContent=isCollapsed?'상단 영역 펼치기':'상단 영역 접기';
+}
+function toggleQDash(){
+  const el=document.getElementById('q-dash');
+  if(!el) return;
+  const c=el.classList.toggle('collapsed');
+  const ic=document.getElementById('q-dash-icon');
+  if(ic) ic.textContent=c?'▶':'▼';
+}
+function toggleQChips(){
+  const el=document.getElementById('q-chips-wrap');
+  if(!el) return;
+  const c=el.classList.toggle('collapsed');
+  const ic=document.getElementById('q-chips-icon');
+  if(ic) ic.textContent=c?'▶':'▼';
+}
+
+// 액션 큐 테이블 렌더링 (탭별 필터 + 진행률 표시 + 정렬)
+function rQtbl(){
+  const tab=qSt.activeTab;
+
+  // 탭 필터 ('all'은 전체)
+  let rows=tab==='all' ? [...qSt.rows] : qSt.rows.filter(r=>getQCat(r)===tab);
+
+  // 정렬: 노선 → 항공사 내림차순 → 추가DR 내림차순
+  rows=[...rows].sort((a,b)=>{
+    const ar=String(a.route||''),br=String(b.route||'');
+    if(ar!==br) return ar.localeCompare(br);
+    const af=parseDepFlight(a.dep_flight).carrier;
+    const bf=parseDepFlight(b.dep_flight).carrier;
+    if(af!==bf) return bf.localeCompare(af);
+    const ad=parseFloat(a.additional_dr_needed)||0;
+    const bd=parseFloat(b.additional_dr_needed)||0;
+    return bd-ad;
+  });
+
+  if(!rows.length){
+    const emp={
+      all:{icon:'📭',title:'데이터가 없습니다',desc:'수집된 액션 큐 항목이 없습니다.'},
+      wait:{icon:'🎉',title:'모두 처리되었습니다',desc:'미처리 항목이 없습니다. 다음 수집을 기다려주세요.'},
+      recheck:{icon:'✨',title:'재확인 항목이 없습니다',desc:'재수집 후 순위 미달이 발견되면 표시됩니다.'},
+      done:{icon:'⏳',title:'아직 처리한 항목이 없습니다',desc:'처리완료/보류 항목이 여기에 표시됩니다.'}
+    }[tab];
+    document.getElementById('qtbody').innerHTML=
+      `<tr><td colspan="21"><div class="q-empty">
+        <div class="es-icon">${emp.icon}</div>
+        <div class="es-title">${emp.title}</div>
+        <div>${emp.desc}</div>
+      </div></td></tr>`;
+    return;
+  }
+
+  // 노선별 통계 (현재 표시되는 rows에 한정)
+  // 진행률은 전체 qSt.rows 기준 (탭 필터와 무관하게 노선의 절대 진행률 표시)
+  const routeAllStats={};
+  qSt.rows.forEach(r=>{
+    const rt=r.route||'';
+    if(!routeAllStats[rt]) routeAllStats[rt]={total:0,done:0};
+    routeAllStats[rt].total++;
+    if(getQCat(r)==='done') routeAllStats[rt].done++;
+  });
+
+  // 현재 화면 rows에서 노선/항공사 카운트
+  const routeCarriers={},routeRowCnt={},routeCarrierRowCnt={};
+  rows.forEach(r=>{
+    const route=r.route||'',carrier=parseDepFlight(r.dep_flight).carrier;
+    if(!routeCarriers[route]) routeCarriers[route]=new Set();
+    routeCarriers[route].add(carrier);
+    routeRowCnt[route]=(routeRowCnt[route]||0)+1;
+    const key=route+'|'+carrier;
+    routeCarrierRowCnt[key]=(routeCarrierRowCnt[key]||0)+1;
+  });
+
+  let html='',prevRoute=null,prevCarrier=null;
+
+  rows.forEach(r=>{
+    const ri=qSt.rows.indexOf(r);
+    const route=r.route||'';
+    const {carrier,flightNum}=parseDepFlight(r.dep_flight);
+
+    // [노선 헤더]
+    if(route!==prevRoute){
+      const carriersArr=[...routeCarriers[route]].sort();
+      const stat=routeAllStats[route]||{total:0,done:0};
+      const allDone=stat.total>0 && stat.done===stat.total;
+      const pct=stat.total?Math.round(stat.done/stat.total*100):0;
+      const safeId='grp-'+String(route).replace(/[^A-Za-z0-9]/g,'-');
+      const progressHtml=`<span class="grp-progress">
+        ${allDone?'✓':''} <span class="done-cnt">${stat.done}</span>/${stat.total} 완료
+        <span class="grp-bar"><span class="grp-bar-fill" style="width:${pct}%"></span></span>
+      </span>`;
+      html+=`<tr class="grp-route ${allDone?'all-done':''}" id="${safeId}"><td colspan="21">
+        ✈️ ${route} <span class="grp-cnt">${routeRowCnt[route]}건</span>
+        <span class="grp-cars">· (${carriersArr.join(', ')})</span>
+        ${progressHtml}
+      </td></tr>`;
+      prevRoute=route;
+      prevCarrier=null;
+    }
+
+    // [항공사 헤더] (노선 내 항공사 2개 이상일 때만)
+    if(routeCarriers[route].size>=2 && carrier!==prevCarrier){
+      const cnt=routeCarrierRowCnt[route+'|'+carrier];
+      html+=`<tr class="grp-carrier"><td colspan="21">
+        <span class="carrier-bdg">${carrier}</span> <span class="grp-sub-cnt">${cnt}건</span>
+      </td></tr>`;
+      prevCarrier=carrier;
+    }
+
+    const pc=r.action_priority==='HIGH'?'ph':r.action_priority==='MID'?'pm':'pl2';
+    const tc=r.action_priority==='HIGH'?'rh':r.action_priority==='MID'?'rm':r.action_status==='처리완료'?'rd':'';
+    const so=['대기','처리완료','재확인필요','보류'].map(s=>`<option ${r.action_status===s?'selected':''}>${s}</option>`).join('');
+    const ao=['','메릭'].map(s=>`<option ${r.action_by===s?'selected':''}>${s}</option>`).join('');
+
+    html+=`<tr class="${tc}">
+      <td style="text-align:center"><input type="checkbox" class="row-chk" data-ri="${ri}" style="width:15px;height:15px;accent-color:#C0392B;cursor:pointer"></td>
+      <td style="white-space:nowrap;font-size:11px;color:var(--text-sub)">${r.collected_date||''} ${r.collected_hour!==undefined&&r.collected_hour!==''?r.collected_hour+'시':''}</td>
+      <td style="text-align:center"><span class="pbdg ${pc}">${r.action_priority||'LOW'}</span></td>
+      <td style="white-space:nowrap"><strong>${r.route||''}</strong></td>
+      <td style="font-size:11px;line-height:1.4">${(()=>{const s=String(r.schedule||'');const parts=s.split(/\s*[~\-]\s*/);return parts.length>=2?`${parts[0]}<br>~ ${parts.slice(1).join(' ')}`:s;})()}</td>
+      <td style="text-align:center"><span class="carrier-bdg">${carrier}</span></td>
+      <td style="white-space:nowrap;font-size:11px">${flightNum}</td>
+      <td style="text-align:center;font-size:11px;font-weight:600;color:var(--blue)">${r.fareType||''}</td>
+      <td style="font-size:11px">${r.creditcard_name||''}</td>
+      <td style="text-align:center">${r.our_rank||''}</td>
+      <td style="text-align:center">${r.targetRank||''}</td>
+      <td style="text-align:right">${fn(r.our_price)}</td>
+      <td style="text-align:right;color:${+r.diff_to_target_rank>0?'#C0392B':'inherit'}">${fn(r.diff_to_target_rank)}</td>
+      <td style="text-align:right">${r.current_dr||''}</td>
+      <td style="text-align:right;font-weight:600;color:var(--blue)">${r.target_dr||''}</td>
+      <td style="text-align:right;color:var(--orange)">${r.additional_dr_needed||''}</td>
+      <td style="font-size:11px">${r.rank1_ota_name||''}</td>
+      <td><select class="qsi" onchange="uQ(${ri},'action_status',this.value)" style="min-width:90px">${so}</select></td>
+      <td><input class="qii" value="${r.action_memo||''}" placeholder="메모" onblur="uQ(${ri},'action_memo',this.value)" style="width:55px"></td>
+      <td><input class="qii" type="number" value="${r.adj_target_rank||''}" placeholder="순위" onblur="uQ(${ri},'adj_target_rank',this.value)" style="width:50px;text-align:center"></td>
+      <td><select class="qsi" onchange="uQ(${ri},'action_by',this.value)" style="min-width:60px">${ao}</select></td>
+    </tr>`;
+  });
+
+  document.getElementById('qtbody').innerHTML=html;
+}
+
+function toggleAllChk(el){
+  document.querySelectorAll('.row-chk').forEach(c=>c.checked=el.checked);
+}
+
+function disableSelectedRoutes(){
+  const checked=[...document.querySelectorAll('.row-chk:checked')];
+  if(!checked.length){toast('체크된 항목이 없습니다.','error');return;}
+
+  const codes=[...new Set(checked.map(c=>{
+    const ri=+c.dataset.ri;
+    return qSt.rows[ri]?.code||'';
+  }).filter(Boolean))];
+
+  if(!codes.length){toast('유효한 코드가 없습니다.','error');return;}
+
+  const msg=`선택된 ${codes.length}개 코드의 수집을 중지합니다.\nmonitoring_list의 use_yn이 'n'으로 변경됩니다.\n\n계속하시겠습니까?`;
+  if(!confirm(msg))return;
+
+  showLoading('수집 중지 처리 중...');
+  google.script.run
+    .withSuccessHandler(res=>{
+      hideLoading();
+      toast(`${res.count}개 항목 수집 중지 완료`,'success');
+      checked.forEach(c=>{
+        const ri=+c.dataset.ri;
+        qSt.rows[ri].action_status='처리완료';
+      });
+      updDashboard();
+      updTabBadges();
+      renderQChips();
+      rQtbl();
+    })
+    .withFailureHandler(e=>{
+      hideLoading();
+      toast('처리 실패: '+e.message,'error');
+    })
+    .disableRoutesByCode(codes);
+}
+
+function uQ(ri,field,val){
+  qSt.rows[ri][field]=val;
+
+  const refreshUI=()=>{updDashboard();updTabBadges();renderQChips();rQtbl();};
+
+  // 처리완료 변경 시: memo + adjRank + status를 한 번에 원자적으로 저장
+  // → race condition 방지 (memo onblur 와 status onchange 동시 발생 대응)
+  if(field==='action_status' && val==='처리완료'){
+    const memo=qSt.rows[ri].action_memo||'';
+    const adjRank=qSt.rows[ri].adj_target_rank||'';
+    showLoading('처리완료 반영 중...');
+    google.script.run
+      .withSuccessHandler(res=>{
+        hideLoading();
+        const msg=res && res.mlUpdated
+          ? `처리완료 · monitoring_list ${res.mlUpdated}행 업데이트`
+          : '처리완료 저장됨';
+        toast(msg,'success');
+        refreshUI();
+      })
+      .withFailureHandler(e=>{
+        hideLoading();
+        toast('처리완료 실패: '+e.message,'error');
+      })
+      .completeActionRow(ri, memo, adjRank);
+    return;
+  }
+
+  // 일반 필드 저장
+  google.script.run
+    .withSuccessHandler(()=>toast('저장됨','success'))
+    .withFailureHandler(e=>toast('저장 실패: '+e.message,'error'))
+    .updateActionQueueRow(ri,field,val);
+  if(field==='action_status'){refreshUI();}
+}
+
+// ── 유틸 ──
+function fd(v){if(!v)return'';const s=String(v).replace(/-/g,'');if(s.length===8)return`${s.slice(0,4)}-${s.slice(4,6)}-${s.slice(6,8)}`;if(typeof v==='string'&&v.includes('-'))return v.slice(0,10);return String(v);}
+function toId(v){const d=fd(v);return d&&d.length>=10?d.slice(0,10):'';}
+function fn(v){return v?Number(v).toLocaleString('ko-KR'):'';}
+function showLoading(msg){
+  const el=document.getElementById('loadingOverlay');
+  const ml=document.getElementById('loadingMsg');
+  if(el){el.classList.add('show');}
+  if(ml){ml.textContent=msg||'처리 중...';}
+}
+function hideLoading(){
+  const el=document.getElementById('loadingOverlay');
+  if(el){el.classList.remove('show');}
+}
+function toast(msg,type='info'){const t=document.getElementById('toast');t.textContent=msg;t.className=`toast ${type} show`;setTimeout(()=>t.classList.remove('show'),3000);}
+</script>
+</body>
+</html>
